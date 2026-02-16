@@ -1,0 +1,22 @@
+📂 majastic-epkl-core/
+ ┃
+ ┣ 📂 app/                  <-- 🟥 WILAYAH EKSKLUSIF BE (Backend)
+ ┃ ┣ 📂 Http/Controllers/   <-- 🟨 TITIK SERAH TERIMA (Backend kirim data disini)
+ ┃ ┗ 📂 Models/             <-- 🟥 BE mengurus logika database disini
+ ┃
+ ┣ 📂 database/             <-- 🟥 WILAYAH EKSKLUSIF BE (Backend)
+ ┃ ┗ 📂 migrations/         <-- BE merancang tabel database disini
+ ┃
+ ┣ 📂 resources/            <-- 🟩 WILAYAH EKSKLUSIF FE (Frontend)
+ ┃ ┣ 📂 css/                <-- FE atur Tailwind/CSS disini
+ ┃ ┗ 📂 js/                 <-- 🟩 INI WILAYAH VUE.JS
+ ┃   ┣ 📂 Components/       <-- FE bikin tombol, input, card
+ ┃   ┣ 📂 Layouts/          <-- FE bikin Sidebar & Navbar
+ ┃   ┗ 📂 Pages/            <-- FE bikin Halaman (Login, Dashboard, Siswa)
+ ┃
+ ┣ 📂 routes/               <-- 🤝 ZONA DISKUSI (Meeting Room)
+ ┃ ┗ 📜 web.php             <-- Atur alamat URL disini
+ ┃
+ ┣ 📂 public/               <-- ⬜ ZONA OTOMATIS (Hasil compile, jangan disentuh)
+ ┣ 📜 .env                  <-- 🔑 KUNCI RAHASIA (Setting database masing-masing)
+ ┗ 📜 vite.config.js        <-- ⚙️ CONFIG FE (Pengaturan build tool)
