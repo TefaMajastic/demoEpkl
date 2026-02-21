@@ -31,8 +31,11 @@ RUN composer install --no-dev --optimize-autoloader
 RUN chown -R www-data:www-data /var/www/storage /var/www/bootstrap/cache
 
 # 9. Gunakan konfigurasi Nginx yang kita buat tadi
-COPY .render/nginx.conf /etc/nginx/sites-available/default
+RUN rm /etc/nginx/sites-enabled/default
 
+COPY .render/nginx.conf /etc/nginx/sites-available/laravel
+
+RUN ln -s /etc/nginx/sites-available/laravel /etc/nginx/sites-enabled/
 # 10. Jalankan Nginx dan PHP-FPM secara bersamaan
 EXPOSE 80
 CMD service nginx start && php-fpm
