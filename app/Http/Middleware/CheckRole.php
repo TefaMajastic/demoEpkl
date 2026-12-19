@@ -13,14 +13,20 @@ class CheckRole
      *
      * @param  \Closure(\Illuminate\Http\Request): (\Symfony\Component\HttpFoundation\Response)  $next
      */
-    public function handle(Request $request, Closure $next, string $role): Response
+    public function handle(Request $request, Closure $next, string ...$roles): Response
     {
-        if (! $request->user()){
+        $user = $request->user();
+
+        if (!$user) {
             return redirect('/login');
         }
-        if ($request->user()->role !== $role) {
-            abort(403, 'Akases ditolak' . strtoupper($role));
+
+        foreach ($roles as $role) {
+            if ($user->hasRole($role)) {
+                return $next($request);
+            }
         }
-        return $next($request);
+
+        abort(403, 'Akses ditolak.');
     }
 }

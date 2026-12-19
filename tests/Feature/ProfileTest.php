@@ -2,98 +2,137 @@
 
 namespace Tests\Feature;
 
+use App\Http\Controllers\ProfileController;
+use App\Http\Middleware\EnsurePklReady;
+use App\Models\File;
+use App\Models\Siswa;
 use App\Models\User;
+use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
+use Mockery;
 use Tests\TestCase;
 
 class ProfileTest extends TestCase
 {
     use RefreshDatabase;
 
+    private function createStudentProfile(): array
+    {
+        $this->withoutMiddleware(EnsurePklReady::class);
+
+        $user = User::create([
+            'username' => 'profile_student_test',
+            'password' => 'password',
+            'is_active' => true,
+        ]);
+
+        $siswa = Siswa::create([
+            'id_user' => $user->id_user,
+            'nis' => '105220001',
+            'nama_lengkap' => 'Siswa Profil Test',
+            'nomor_telepon_siswa' => '081234567890',
+            'alamat_siswa' => 'Alamat lama',
+        ]);
+
+        return compact('user', 'siswa');
+    }
+
     public function test_profile_page_is_displayed(): void
     {
-        $user = User::factory()->create();
+        $data = $this->createStudentProfile();
 
         $response = $this
-            ->actingAs($user)
+            ->actingAs($data['user'])
             ->get('/profile');
 
         $response->assertOk();
     }
 
-    public function test_profile_information_can_be_updated(): void
+    public function test_student_can_update_profile_contact_information(): void
     {
-        $user = User::factory()->create();
+        $data = $this->createStudentProfile();
 
         $response = $this
-            ->actingAs($user)
+            ->actingAs($data['user'])
             ->patch('/profile', [
-                'name' => 'Test User',
-                'email' => 'test@example.com',
+                'nomor_telepon_siswa' => '+62 812-3456-7890',
+                'alamat_siswa' => 'Alamat terbaru nomor 42.',
             ]);
 
         $response
             ->assertSessionHasNoErrors()
             ->assertRedirect('/profile');
 
-        $user->refresh();
-
-        $this->assertSame('Test User', $user->name);
-        $this->assertSame('test@example.com', $user->email);
-        $this->assertNull($user->email_verified_at);
+        $this->assertDatabaseHas('siswa', [
+            'id_siswa' => $data['siswa']->id_siswa,
+            'nomor_telepon_siswa' => '+62 812-3456-7890',
+            'alamat_siswa' => 'Alamat terbaru nomor 42.',
+        ]);
     }
 
-    public function test_email_verification_status_is_unchanged_when_the_email_address_is_unchanged(): void
+    public function test_student_profile_update_validates_contact_information(): void
     {
-        $user = User::factory()->create();
+        $data = $this->createStudentProfile();
 
         $response = $this
-            ->actingAs($user)
+            ->actingAs($data['user'])
             ->patch('/profile', [
-                'name' => 'Test User',
-                'email' => $user->email,
+                'nomor_telepon_siswa' => 'phone-number',
+                'alamat_siswa' => '',
             ]);
 
         $response
-            ->assertSessionHasNoErrors()
-            ->assertRedirect('/profile');
+            ->assertSessionHasErrors(['nomor_telepon_siswa', 'alamat_siswa'])
+            ->assertRedirect();
 
-        $this->assertNotNull($user->refresh()->email_verified_at);
+        $this->assertDatabaseHas('siswa', [
+            'id_siswa' => $data['siswa']->id_siswa,
+            'nomor_telepon_siswa' => '081234567890',
+            'alamat_siswa' => 'Alamat lama',
+        ]);
     }
 
-    public function test_user_can_delete_their_account(): void
+    public function test_profile_photo_s3_url_uses_browser_host_endpoint(): void
     {
-        $user = User::factory()->create();
+        Carbon::setTestNow(Carbon::create(2026, 11, 29, 10, 0, 0));
+        $this->app->instance('request', Request::create('http://epkl.test/profile'));
 
-        $response = $this
-            ->actingAs($user)
-            ->delete('/profile', [
-                'password' => 'password',
-            ]);
+        config(['filesystems.disks.s3.endpoint' => 'http://minio:9000']);
 
-        $response
-            ->assertSessionHasNoErrors()
-            ->assertRedirect('/');
+        $disk = Mockery::mock();
+        $disk->shouldReceive('temporaryUrl')
+            ->once()
+            ->with('photos/avatar.jpg', Mockery::on(fn ($expires) => $expires->equalTo(now()->addMinutes(120))))
+            ->andReturn('http://epkl.test:9000/bucket/photos/avatar.jpg');
 
-        $this->assertGuest();
-        $this->assertNull($user->fresh());
+        Storage::shouldReceive('build')
+            ->once()
+            ->with(Mockery::on(fn ($config) => $config['endpoint'] === 'http://epkl.test:9000'))
+            ->andReturn($disk);
+
+        $foto = new File(['storage_disk' => 's3', 'path' => 'photos/avatar.jpg']);
+        $method = new \ReflectionMethod(ProfileController::class, 'getProfilePhotoUrl');
+
+        $this->assertSame(
+            'http://epkl.test:9000/bucket/photos/avatar.jpg',
+            $method->invoke(app(ProfileController::class), $foto)
+        );
     }
 
-    public function test_correct_password_must_be_provided_to_delete_account(): void
+    public function test_profile_photo_non_s3_url_uses_disk_url(): void
     {
-        $user = User::factory()->create();
+        $disk = Mockery::mock();
+        $disk->shouldReceive('url')->once()->with('photos/avatar.jpg')->andReturn('/storage/photos/avatar.jpg');
+        Storage::shouldReceive('disk')->once()->with('public')->andReturn($disk);
 
-        $response = $this
-            ->actingAs($user)
-            ->from('/profile')
-            ->delete('/profile', [
-                'password' => 'wrong-password',
-            ]);
+        $foto = new File(['storage_disk' => 'public', 'path' => 'photos/avatar.jpg']);
+        $method = new \ReflectionMethod(ProfileController::class, 'getProfilePhotoUrl');
 
-        $response
-            ->assertSessionHasErrors('password')
-            ->assertRedirect('/profile');
-
-        $this->assertNotNull($user->fresh());
+        $this->assertSame(
+            '/storage/photos/avatar.jpg',
+            $method->invoke(app(ProfileController::class), $foto)
+        );
     }
 }

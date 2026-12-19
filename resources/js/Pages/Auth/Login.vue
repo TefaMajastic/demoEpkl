@@ -24,9 +24,16 @@ const form = useForm({
     remember: false,
 });
 
+// langsung tembak ke dashboard tanpa validasi
+// const submit = () => {
+//     //
+//     router.get(route("dashboard"));
+// };
+
 const submit = () => {
-    //
-    router.get(route("dashboard"));
+    form.post(route("login"), {
+        onFinish: () => form.reset("password"),
+    });
 };
 </script>
 

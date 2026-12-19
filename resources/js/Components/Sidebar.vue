@@ -1,117 +1,30 @@
 <script setup>
-import { ref, nextTick } from "vue";
+import { ref } from "vue";
 import { Link, usePage } from "@inertiajs/vue3";
 import Icon from "@/Components/Icon.vue";
 import logoSmk from "@/assets/images/biglogoSMK.png";
 
-defineProps({
+const props = defineProps({
     isMobileOpen: Boolean,
+    sudahCheckIn: Boolean,
+    presensiToday: {
+        type: Object,
+        default: null,
+    },
 });
 
-const emit = defineEmits(["closeMobileMenu"]);
-
+const emit = defineEmits(["closeMobileMenu", "openPresensi"]);
 const page = usePage();
 
+const todayState = () =>
+    props.presensiToday?.state ||
+    (props.sudahCheckIn ? "can_checkout" : "can_checkin");
+
+// ================= STATE & NAVIGASI =================
 const openPenilaian = ref(true);
 const openJadwal = ref(false);
 const openProfile = ref(false);
-
 const isActive = (url) => page.url.startsWith(url);
-
-// ================= PRESENSI =================
-const showParafModal = ref(false);
-const mode = ref("checkin");
-const sudahCheckIn = ref(false);
-
-// ================= CANVAS =================
-const canvasSiswa = ref(null);
-const canvasPembimbing = ref(null);
-
-let ctxSiswa = null;
-let ctxPembimbing = null;
-
-let drawing = false;
-let targetCtx = null;
-let activeCanvas = null;
-
-const initCanvas = () => {
-    if (!canvasSiswa.value || !canvasPembimbing.value) return;
-
-    ctxSiswa = canvasSiswa.value.getContext("2d");
-    ctxPembimbing = canvasPembimbing.value.getContext("2d");
-
-    [ctxSiswa, ctxPembimbing].forEach((c) => {
-        c.lineWidth = 2;
-        c.lineCap = "round";
-    });
-};
-
-const bukaParaf = async (tipe) => {
-    mode.value = tipe;
-    showParafModal.value = true;
-
-    await nextTick();
-    initCanvas();
-};
-
-const start = (e, who) => {
-    drawing = true;
-    activeCanvas = who === "siswa" ? canvasSiswa.value : canvasPembimbing.value;
-    targetCtx = who === "siswa" ? ctxSiswa : ctxPembimbing;
-
-    if (!activeCanvas || !targetCtx) return;
-
-    const rect = activeCanvas.getBoundingClientRect();
-    targetCtx.beginPath();
-    targetCtx.moveTo(e.clientX - rect.left, e.clientY - rect.top);
-};
-
-const draw = (e) => {
-    if (!drawing || !activeCanvas || !targetCtx) return;
-
-    const rect = activeCanvas.getBoundingClientRect();
-    targetCtx.lineTo(e.clientX - rect.left, e.clientY - rect.top);
-    targetCtx.stroke();
-};
-
-const stop = () => {
-    drawing = false;
-};
-
-const clearSiswa = () => {
-    if (!ctxSiswa) return;
-    ctxSiswa.clearRect(0, 0, canvasSiswa.value.width, canvasSiswa.value.height);
-};
-
-const clearPembimbing = () => {
-    if (!ctxPembimbing) return;
-    ctxPembimbing.clearRect(
-        0,
-        0,
-        canvasPembimbing.value.width,
-        canvasPembimbing.value.height,
-    );
-};
-
-const isSigned = () => {
-    if (!canvasSiswa.value || !canvasPembimbing.value) return false;
-
-    const blank = document.createElement("canvas");
-    blank.width = canvasSiswa.value.width;
-    blank.height = canvasSiswa.value.height;
-
-    return (
-        canvasSiswa.value.toDataURL() !== blank.toDataURL() &&
-        canvasPembimbing.value.toDataURL() !== blank.toDataURL()
-    );
-};
-
-const submitParaf = () => {
-    if (!isSigned()) return;
-
-    sudahCheckIn.value = mode.value !== "checkout";
-    showParafModal.value = false;
-};
 </script>
 
 <template>
@@ -135,22 +48,55 @@ const submitParaf = () => {
             </div>
         </div>
 
-        <div class="px-6 mb-4">
+        <div class="px-6 mb-4 space-y-2">
             <button
-                v-if="!sudahCheckIn"
-                @click="bukaParaf('checkin')"
-                class="w-full py-3 border-2 border-[#57C48D] text-[#57C48D] rounded-xl font-bold text-lg hover:bg-green-50 transition duration-200"
+                v-if="todayState() === 'can_checkin'"
+                @click="$emit('openPresensi', 'checkin')"
+                class="w-full py-3 border-2 border-[#57C48D] text-[#57C48D] rounded-xl font-bold text-lg hover:bg-green-50 transition"
             >
                 Check In
             </button>
-
             <button
-                v-else
-                @click="bukaParaf('checkout')"
-                class="w-full py-3 border-2 border-red-500 text-red-500 rounded-xl font-bold text-lg hover:bg-red-50 transition duration-200"
+                v-else-if="todayState() === 'can_checkout'"
+                @click="$emit('openPresensi', 'checkout')"
+                class="w-full py-3 border-2 border-red-500 text-red-500 rounded-xl font-bold text-lg hover:bg-red-50 transition"
             >
                 Check Out
             </button>
+            <div
+                v-else-if="todayState() === 'completed'"
+                class="w-full py-2.5 px-3 border border-emerald-200 bg-emerald-50 text-emerald-700 rounded-xl text-center"
+            >
+                <p class="font-bold text-sm">Presensi Hari Ini Selesai</p>
+                <p
+                    v-if="presensiToday?.jam_datang || presensiToday?.jam_pulang"
+                    class="text-[11px] text-emerald-600 mt-0.5"
+                >
+                    {{ presensiToday.jam_datang || "-" }} –
+                    {{ presensiToday.jam_pulang || "-" }}
+                </p>
+            </div>
+            <div
+                v-else-if="todayState() === 'blocked_by_status'"
+                class="w-full py-2.5 px-3 border border-amber-200 bg-amber-50 text-amber-800 rounded-xl text-center"
+            >
+                <p class="font-bold text-sm">
+                    Hari Ini: {{ presensiToday?.status || "Tercatat" }}
+                </p>
+                <p
+                    v-if="presensiToday?.status_approval"
+                    class="text-[11px] text-amber-700 capitalize mt-0.5"
+                >
+                    Status: {{ presensiToday.status_approval }}
+                </p>
+                <Link
+                    v-if="presensiToday?.status_approval === 'rejected'"
+                    href="/kehadiran"
+                    class="inline-block mt-1 text-[11px] font-semibold text-[#039BE5] underline"
+                >
+                    Lihat &amp; Ajukan Ulang
+                </Link>
+            </div>
         </div>
 
         <hr class="mx-6 mb-4 border-gray-100" />
@@ -160,9 +106,7 @@ const submitParaf = () => {
                 href="/dashboard"
                 :class="['sidebar-link', isActive('/dashboard') && 'active']"
             >
-                <div class="w-5 h-5 flex-shrink-0">
-                    <Icon name="navigation/dashboard" />
-                </div>
+                <Icon name="navigation/dashboard" class="w-5 h-5" />
                 <span class="font-bold">Home</span>
             </Link>
 
@@ -170,9 +114,7 @@ const submitParaf = () => {
                 href="/kehadiran"
                 :class="['sidebar-link', isActive('/kehadiran') && 'active']"
             >
-                <div class="w-5 h-5 flex-shrink-0">
-                    <Icon name="navigation/kalender" />
-                </div>
+                <Icon name="navigation/kalender" class="w-5 h-5" />
                 <span class="font-bold">Sistem Kehadiran</span>
             </Link>
 
@@ -182,13 +124,11 @@ const submitParaf = () => {
                     class="sidebar-link w-full justify-between"
                 >
                     <div class="flex items-center gap-4">
-                        <div class="w-5 h-5 flex-shrink-0">
-                            <Icon name="navigation/penilaian" />
-                        </div>
+                        <Icon name="navigation/penilaian" class="w-5 h-5" />
                         <span class="font-bold">Penilaian</span>
                     </div>
                     <span
-                        class="transition-transform duration-200 text-[10px]"
+                        class="transition-transform text-[10px]"
                         :class="openPenilaian && 'rotate-180'"
                         >▼</span
                     >
@@ -256,9 +196,7 @@ const submitParaf = () => {
                 href="/journal"
                 :class="['sidebar-link', isActive('/journal') && 'active']"
             >
-                <div class="w-5 h-5 flex-shrink-0">
-                    <Icon name="navigation/jurnal" />
-                </div>
+                <Icon name="navigation/jurnal" class="w-5 h-5" />
                 <span class="font-bold">Jurnal Harian</span>
             </Link>
 
@@ -266,9 +204,7 @@ const submitParaf = () => {
                 href="/bimbingan"
                 :class="['sidebar-link', isActive('/bimbingan') && 'active']"
             >
-                <div class="w-5 h-5 flex-shrink-0">
-                    <Icon name="navigation/bimbinglaporan" />
-                </div>
+                <Icon name="navigation/bimbinglaporan" class="w-5 h-5" />
                 <span class="font-bold">Bimbingan Laporan</span>
             </Link>
 
@@ -278,13 +214,11 @@ const submitParaf = () => {
                     class="sidebar-link w-full justify-between"
                 >
                     <div class="flex items-center gap-4">
-                        <div class="w-5 h-5 flex-shrink-0">
-                            <Icon name="navigation/jadwal" />
-                        </div>
+                        <Icon name="navigation/jadwal" class="w-5 h-5" />
                         <span class="font-bold">Jadwal</span>
                     </div>
                     <span
-                        class="transition-transform duration-200 text-[10px]"
+                        class="transition-transform text-[10px]"
                         :class="openJadwal && 'rotate-180'"
                         >▼</span
                     >
@@ -294,7 +228,7 @@ const submitParaf = () => {
                     class="ml-10 space-y-1 border-l-2 border-gray-50 pl-2"
                 >
                     <Link
-                        href="/jadwal/Jkegiatan"
+                        :href="route('jadwal.kegiatan')"
                         :class="[
                             'sub-link',
                             page.url === '/jadwal/jadwal-kegiatan' &&
@@ -303,7 +237,7 @@ const submitParaf = () => {
                         >Edit J. Kegiatan</Link
                     >
                     <Link
-                        href="/jadwal/Jpembekalan"
+                        :href="route('jadwal.pembekalan')"
                         :class="[
                             'sub-link',
                             page.url === '/jadwal/jadwal-pembekalan' &&
@@ -320,13 +254,11 @@ const submitParaf = () => {
                     class="sidebar-link w-full justify-between"
                 >
                     <div class="flex items-center gap-4">
-                        <div class="w-5 h-5 flex-shrink-0">
-                            <Icon name="navigation/profile" />
-                        </div>
+                        <Icon name="navigation/profile" class="w-5 h-5" />
                         <span class="font-bold">Profile</span>
                     </div>
                     <span
-                        class="transition-transform duration-200 text-[10px]"
+                        class="transition-transform text-[10px]"
                         :class="openProfile && 'rotate-180'"
                         >▼</span
                     >
@@ -336,7 +268,7 @@ const submitParaf = () => {
                     class="ml-10 space-y-1 border-l-2 border-gray-50 pl-2"
                 >
                     <Link
-                        href="/profile"
+                        :href="route('profile.index')"
                         :class="[
                             'sub-link',
                             page.url === '/profile' && 'sub-active',
@@ -344,10 +276,11 @@ const submitParaf = () => {
                         >Profile Siswa</Link
                     >
                     <Link
-                        href="/profile/perusahaan"
+                        :href="route('profile.usaha.index')"
                         :class="[
                             'sub-link',
-                            page.url === '/profile/perusahaan' && 'sub-active',
+                            page.url.startsWith('/profile/perusahaan') &&
+                                'sub-active',
                         ]"
                         >Profile Perusahaan</Link
                     >
@@ -362,111 +295,26 @@ const submitParaf = () => {
                 as="button"
                 class="flex items-center gap-4 px-4 py-3 text-gray-600 hover:text-red-500 w-full transition font-bold"
             >
-                <div class="w-5 h-5 flex-shrink-0">
-                    <Icon name="navigation/logout" />
-                </div>
+                <Icon name="navigation/logout" class="w-5 h-5" />
                 <span class="text-sm">Log Out</span>
             </Link>
         </div>
     </aside>
-    <div
-        v-if="showParafModal"
-        class="fixed inset-0 z-[99999] flex items-center justify-center"
-    >
-        <!-- background -->
-        <div
-            class="absolute inset-0 bg-black/50 backdrop-blur-sm"
-            @click="showParafModal = false"
-        ></div>
-
-        <!-- konten modal -->
-        <div
-            class="relative bg-white w-[500px] rounded-xl p-6 space-y-5 shadow-2xl"
-        >
-            <h2 class="font-bold text-lg text-center">
-                {{ mode === "checkin" ? "Paraf Check In" : "Paraf Check Out" }}
-            </h2>
-
-            <!-- Siswa -->
-            <div>
-                <p class="font-semibold mb-2">Paraf Siswa</p>
-                <canvas
-                    ref="canvasSiswa"
-                    width="450"
-                    height="120"
-                    class="border rounded-lg w-full bg-white"
-                    @mousedown="(e) => start(e, 'siswa')"
-                    @mousemove="draw"
-                    @mouseup="stop"
-                    @mouseleave="stop"
-                />
-
-                <button @click="clearSiswa" class="text-sm text-red-500 mt-1">
-                    Hapus
-                </button>
-            </div>
-
-            <!-- Pembimbing -->
-            <div>
-                <p class="font-semibold mb-2">Paraf Pembimbing</p>
-                <canvas
-                    ref="canvasPembimbing"
-                    width="450"
-                    height="120"
-                    class="border rounded-lg w-full bg-white"
-                    @mousedown="(e) => start(e, 'pembimbing')"
-                    @mousemove="draw"
-                    @mouseup="stop"
-                    @mouseleave="stop"
-                />
-
-                <button
-                    @click="clearPembimbing"
-                    class="text-sm text-red-500 mt-1"
-                >
-                    Hapus
-                </button>
-            </div>
-
-            <button
-                @click="submitParaf"
-                :disabled="!isSigned()"
-                class="w-full py-2 rounded-lg font-bold text-white transition"
-                :class="
-                    isSigned() ? 'bg-blue-500 hover:bg-blue-600' : 'bg-gray-300'
-                "
-            >
-                Konfirmasi
-            </button>
-
-            <button
-                @click="showParafModal = false"
-                class="w-full text-sm text-gray-500"
-            >
-                Batal
-            </button>
-        </div>
-    </div>
 </template>
 
 <style scoped>
 .sidebar-link {
     @apply flex items-center gap-4 px-4 py-3 rounded-xl text-gray-700 hover:bg-gray-50 transition-all duration-200;
 }
-
-/* Kembali ke fitur sebelumnya: merubah background saat aktif */
 .active {
     @apply bg-[#DDF4FF] text-[#039BE5] !important;
 }
-
 .sub-link {
     @apply block px-3 py-2 text-sm font-medium text-gray-500 hover:text-blue-600 transition;
 }
-
 .sub-active {
     @apply text-[#039BE5] font-bold;
 }
-
 .custom-scrollbar::-webkit-scrollbar {
     width: 4px;
 }

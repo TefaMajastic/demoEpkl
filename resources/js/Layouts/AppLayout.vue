@@ -1,34 +1,40 @@
 <script setup>
-import { ref } from "vue";
+import { computed, ref } from "vue";
+import { usePage } from "@inertiajs/vue3";
 import Sidebar from "@/Components/Sidebar.vue";
-import ParafModal from "@/Components/ParafModal.vue";
+import AttendanceModal from "@/Components/AttendanceModal.vue";
 
+const page = usePage();
 const isSidebarOpen = ref(false);
+const showModal = ref(false);
+const modalMode = ref("checkin");
 
-const toggleSidebar = () => {
-    isSidebarOpen.value = !isSidebarOpen.value;
+const presensiToday = computed(() => page.props.presensiToday || null);
+const sudahCheckIn = computed(
+    () => presensiToday.value?.state === "can_checkout",
+);
+
+const handleOpenPresensi = (mode) => {
+    modalMode.value = mode;
+    showModal.value = true;
 };
-const showParafModal = ref(false);
-const mode = ref("checkin");
-const sudahCheckIn = ref(false);
-
-window.addEventListener("open-paraf", (e) => {
-    mode.value = e.detail;
-    showParafModal.value = true;
-});
 </script>
 
 <template>
     <div class="flex h-screen bg-gray-100 overflow-hidden">
+        <!-- Overlay untuk mobile sidebar -->
         <div
             v-if="isSidebarOpen"
+            class="fixed inset-0 bg-black bg-opacity-50 z-40 md:hidden"
             @click="isSidebarOpen = false"
-            class="fixed inset-0 z-40 bg-black/50 backdrop-blur-sm md:hidden"
         ></div>
 
         <Sidebar
             :isMobileOpen="isSidebarOpen"
+            :sudahCheckIn="sudahCheckIn"
+            :presensiToday="presensiToday"
             @closeMobileMenu="isSidebarOpen = false"
+            @openPresensi="handleOpenPresensi"
         />
 
         <div class="flex-1 flex flex-col h-screen overflow-hidden">
@@ -36,7 +42,7 @@ window.addEventListener("open-paraf", (e) => {
                 class="bg-white shadow-sm h-16 flex items-center px-4 md:hidden z-30 relative"
             >
                 <button
-                    @click="toggleSidebar"
+                    @click="isSidebarOpen = true"
                     class="p-2 text-gray-600 hover:bg-gray-100 rounded-md focus:outline-none"
                 >
                     <svg
@@ -54,21 +60,34 @@ window.addEventListener("open-paraf", (e) => {
                         />
                     </svg>
                 </button>
-
                 <span class="ml-4 font-bold text-gray-700">E-PKL Majestic</span>
             </header>
 
             <main
                 class="flex-1 overflow-x-hidden overflow-y-auto bg-gray-50 p-4 md:p-8"
             >
+                <div
+                    v-if="page.props.flash?.success"
+                    class="max-w-7xl mx-auto mb-4 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800"
+                >
+                    {{ page.props.flash.success }}
+                </div>
+                <div
+                    v-if="page.props.flash?.error"
+                    class="max-w-7xl mx-auto mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-800"
+                >
+                    {{ page.props.flash.error }}
+                </div>
+
                 <slot />
             </main>
         </div>
     </div>
-    <ParafModal
-        :show="showParafModal"
-        :mode="mode"
-        @close="showParafModal = false"
-        @success="sudahCheckIn = mode !== 'checkout'"
+
+    <AttendanceModal
+        :show="showModal"
+        :mode="modalMode"
+        :presensiToday="presensiToday"
+        @close="showModal = false"
     />
 </template>

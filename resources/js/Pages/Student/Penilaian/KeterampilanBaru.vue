@@ -1,257 +1,144 @@
 <script setup>
 import AuthenticatedLayout from "@/Layouts/AppLayout.vue";
-import { ref, computed } from "vue";
-import { Head, usePage } from "@inertiajs/vue3";
+import { computed } from "vue";
+import { Head } from "@inertiajs/vue3";
 import Icon from "@/Components/Icon.vue";
+import PenilaianTable from "@/Components/PenilaianTable.vue";
 
 defineOptions({ layout: AuthenticatedLayout });
 
-const page = usePage();
-const user = computed(() => page.props.auth.user || { name: "Joe" });
-
-const isEditing = ref(false);
-
-const items = ref([
-    { id: 1, no: "01", indikator: "", nilai_bad: "", nilai_good: "" },
-    { id: 2, no: "02", indikator: "", nilai_bad: "", nilai_good: "" },
-    { id: 3, no: "03", indikator: "", nilai_bad: "", nilai_good: "" },
-    { id: 4, no: "04", indikator: "", nilai_bad: "", nilai_good: "" },
-]);
-
-const kkm = 75;
-
-const toggleEdit = () => {
-    isEditing.value = !isEditing.value;
-};
-
-const handleInput = (item, type) => {
-    if (type === "bad") {
-        if (item.nilai_bad !== "") {
-            item.nilai_good = "";
-            if (item.nilai_bad >= kkm) item.nilai_bad = kkm - 1;
-        }
-    } else {
-        if (item.nilai_good !== "") {
-            item.nilai_bad = "";
-            if (item.nilai_good < kkm) item.nilai_good = kkm;
-            if (item.nilai_good > 100) item.nilai_good = 100;
-        }
-    }
-};
-
-const rataRata = computed(() => {
-    let total = 0;
-    let count = 0;
-
-    items.value.forEach((i) => {
-        const val = i.nilai_good || i.nilai_bad;
-        if (val !== "") {
-            total += Number(val);
-            count++;
-        }
-    });
-
-    return count ? Math.round(total / count) : "00";
+const props = defineProps({
+    indikatorItems: {
+        type: Array,
+        default: () => [],
+    },
+    kkm: {
+        type: Number,
+        default: 75,
+    },
+    lastUpdated: {
+        type: String,
+        default: null,
+    },
+    cpCatatan: {
+        type: String,
+        default: null,
+    },
 });
 
-const submit = () => {
-    isEditing.value = false;
-    alert("Penilaian berhasil disimpan!");
-};
+const kkm = computed(() => props.kkm ?? 75);
 </script>
 
 <template>
     <Head title="Penilaian Keterampilan Baru" />
 
-    <div class="min-h-screen bg-[#F3F4F6] p-4 sm:p-8 font-sans">
-        <!-- HEADER -->
-        <div
-            class="max-w-7xl mx-auto mb-8 flex flex-col md:flex-row md:items-center justify-between gap-4"
-        >
-            <div>
-                <h1 class="text-3xl font-bold text-black leading-none mb-1">
-                    Penilaian Keterampilan Baru/Belum Tuntas
-                </h1>
-                <p class="text-gray-500 text-sm font-medium">
-                    Formulir evaluasi keterampilan tambahan atau yg belum tuntas
-                </p>
-            </div>
-
-            <div class="flex items-center gap-3">
-                <button
-                    class="flex items-center gap-2 px-6 py-2.5 bg-white border border-gray-200 rounded-xl text-sm font-bold text-gray-700 hover:bg-gray-50 shadow-sm"
-                >
-                    <Icon name="action/cetak" class="h-6 w-6" />
-                    Cetak
-                </button>
-
-                <button
-                    @click="submit"
-                    class="flex items-center gap-2 px-6 py-2.5 bg-[#039BE5] text-white rounded-xl text-sm font-bold hover:bg-[#0288d1] shadow-md"
-                >
-                    <Icon name="action/simpan" class="h-6 w-6" />
-                    Simpan Penilaian
-                </button>
-            </div>
-        </div>
-
-        <!-- CARD -->
-        <div
-            class="max-w-7xl mx-auto bg-white rounded-[25px] shadow-sm border border-gray-300 p-8 md:p-12"
-        >
-            <!-- HEADER ABU -->
+    <div class="min-h-screen bg-[#f4f7f9] p-4 sm:p-8 font-sans">
+        <div class="max-w-7xl mx-auto">
+            <!-- Header & Tombol Aksi -->
             <div
-                class="-mx-8 md:-mx-12 -mt-8 md:-mt-12 mb-8 bg-gray-200 px-8 md:px-12 py-6 rounded-t-[25px]"
+                class="flex flex-col md:flex-row justify-between items-start md:items-end mb-6 gap-4"
             >
-                <h2 class="font-black text-xl text-black">
-                    Daftar Nilai Keterampilan
-                </h2>
-            </div>
-
-            <!-- TABLE -->
-            <div
-                class="overflow-x-auto rounded-xl border border-gray-300 overflow-hidden"
-            >
-                <table class="w-full border-collapse">
-                    <thead>
-                        <tr
-                            class="bg-gray-100 text-[11px] font-black uppercase"
-                        >
-                            <th
-                                rowspan="2"
-                                class="border border-gray-300 px-4 py-4 w-16"
-                            >
-                                No
-                            </th>
-
-                            <th
-                                rowspan="2"
-                                class="border border-gray-300 px-6 py-4 text-left"
-                            >
-                                Tujuan Pembelajaran / Indikator
-                            </th>
-
-                            <th
-                                rowspan="2"
-                                class="border border-gray-300 px-4 py-4 w-24"
-                            >
-                                KKM
-                            </th>
-
-                            <th
-                                colspan="2"
-                                class="border border-gray-300 px-4 py-4"
-                            >
-                                Nilai yang diperoleh
-                            </th>
-                        </tr>
-
-                        <tr
-                            class="bg-gray-50 text-[10px] font-bold text-center"
-                        >
-                            <th
-                                class="bg-gray-100 border border-gray-300 text-red-500"
-                            >
-                                Belum Kompeten (&lt; 75)
-                            </th>
-                            <th
-                                class="bg-gray-100 border border-gray-300 text-green-600"
-                            >
-                                Kompeten (75-100)
-                            </th>
-                        </tr>
-                    </thead>
-
-                    <tbody>
-                        <tr v-for="item in items" :key="item.id">
-                            <td
-                                class="border border-gray-300 text-center font-bold"
-                            >
-                                {{ item.no }}
-                            </td>
-
-                            <td class="border border-gray-300 px-4">
-                                <input
-                                    v-model="item.indikator"
-                                    :disabled="!isEditing"
-                                    placeholder="Masukan Indikator Keterampilan"
-                                    class="w-full bg-transparent border-none focus:ring-0"
-                                />
-                            </td>
-
-                            <td
-                                class="border border-gray-300 text-center font-bold"
-                            >
-                                {{ kkm }}
-                            </td>
-
-                            <td class="border border-gray-300 p-3">
-                                <input
-                                    type="number"
-                                    v-model="item.nilai_bad"
-                                    @input="handleInput(item, 'bad')"
-                                    :disabled="
-                                        !isEditing || item.nilai_good !== ''
-                                    "
-                                    placeholder="Nilai"
-                                    class="w-full border rounded-lg py-2 text-center"
-                                />
-                            </td>
-
-                            <td class="border border-gray-300 p-3">
-                                <input
-                                    type="number"
-                                    v-model="item.nilai_good"
-                                    @input="handleInput(item, 'good')"
-                                    :disabled="
-                                        !isEditing || item.nilai_bad !== ''
-                                    "
-                                    placeholder="Nilai"
-                                    class="w-full border rounded-lg py-2 text-center"
-                                />
-                            </td>
-                        </tr>
-
-                        <!-- RATA RATA -->
-                        <tr class="bg-gray-50 font-bold">
-                            <td
-                                colspan="3"
-                                class="border border-gray-300 text-center py-4"
-                            >
-                                Nilai Rata-rata
-                            </td>
-                            <td
-                                colspan="2"
-                                class="border border-gray-300 text-center text-blue-600"
-                            >
-                                {{ rataRata }}
-                            </td>
-                        </tr>
-                    </tbody>
-                </table>
-            </div>
-
-            <!-- FOOTER -->
-            <div class="flex items-center justify-between mt-8">
-                <div class="text-xs text-gray-500">
-                    <p class="font-bold mb-1">Catatan :</p>
-                    <ul class="list-disc pl-4 space-y-1">
-                        <li>
-                            Nilai KKM (Kriteria Ketuntasan Minimal) adalah 75
-                        </li>
-                        <li>
-                            Isi nilai pada kolom yang sesuai (Belum Kompeten
-                            atau Kompeten)
-                        </li>
-                    </ul>
+                <div>
+                    <h1
+                        class="text-[32px] font-bold text-gray-900 tracking-tight"
+                    >
+                        Penilaian Keterampilan Baru/Belum Tuntas
+                    </h1>
+                    <p class="text-xl font-medium text-gray-400 mt-1">
+                        Rekap evaluasi keterampilan tambahan atau kompetensi
+                        baru PKL
+                    </p>
                 </div>
 
-                <button
-                    @click="toggleEdit"
-                    class="px-8 py-3 bg-white border border-gray-300 rounded-xl font-bold hover:bg-gray-50 shadow-sm"
-                >
-                    Edit
-                </button>
+                <div class="flex items-center gap-3">
+                    <!-- DUDI/GURU ONLY: tombol Edit & Simpan Penilaian disembunyikan untuk Siswa (UC-NIL-03 bersifat Read-Only) -->
+                    <button
+                        type="button"
+                        class="flex items-center gap-2 px-8 py-3 bg-white border border-gray-200 rounded-lg text-gray-800 font-bold hover:bg-gray-50 transition shadow-sm"
+                    >
+                        <Icon name="action/cetak" class="w-5 h-5" />
+                        Cetak
+                    </button>
+                </div>
+            </div>
+
+            <hr class="border-gray-300 mb-8" />
+
+            <!-- Card Tabel Keterampilan -->
+            <div
+                class="bg-white rounded-xl shadow-sm border border-gray-300 overflow-hidden mb-8"
+            >
+                <div class="bg-[#f8fafc] px-8 py-6 border-b border-gray-300">
+                    <h2 class="font-bold text-lg text-black">
+                        Daftar Nilai Keterampilan Baru
+                    </h2>
+                </div>
+
+                <div class="p-8">
+                    <div
+                        class="rounded-xl overflow-hidden border border-gray-300"
+                    >
+                        <PenilaianTable
+                            v-if="indikatorItems.length > 0"
+                            :items="indikatorItems"
+                            :kkm="kkm"
+                            :showAverage="true"
+                            :readonly="true"
+                            :statusLabels="{
+                                competent: 'Kompeten',
+                                notCompetent: 'Belum Kompeten',
+                            }"
+                        />
+                        <div
+                            v-else
+                            class="p-10 text-center text-gray-500 font-medium"
+                        >
+                            Belum ada indikator penilaian keterampilan baru yang
+                            tersedia.
+                        </div>
+                    </div>
+
+                    <div
+                        v-if="cpCatatan"
+                        class="mt-6 rounded-xl border border-blue-100 bg-blue-50/50 p-4"
+                    >
+                        <p
+                            class="text-xs font-bold uppercase tracking-wider text-blue-800 mb-1"
+                        >
+                            Referensi Sinkronisasi CP (Kompetensi Teknis Baru):
+                        </p>
+                        <p class="text-sm text-gray-700 leading-relaxed">
+                            {{ cpCatatan }}
+                        </p>
+                    </div>
+
+                    <div
+                        class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mt-8"
+                    >
+                        <div class="text-xs text-gray-500">
+                            <p
+                                class="font-bold mb-1 uppercase tracking-wider text-black"
+                            >
+                                Catatan :
+                            </p>
+                            <ul class="list-disc pl-4 space-y-1 font-medium">
+                                <li>
+                                    Nilai KKM (Kriteria Ketuntasan Minimal)
+                                    adalah {{ kkm }}
+                                </li>
+                                <li>
+                                    Halaman bersifat Read-Only dan nilai diinput
+                                    oleh pembimbing terkait
+                                </li>
+                            </ul>
+                        </div>
+
+                        <p class="text-[11px] text-gray-400 font-medium">
+                            Terakhir diupdate :
+                            {{ props.lastUpdated || "Belum ada penilaian" }}
+                        </p>
+                    </div>
+                </div>
             </div>
         </div>
     </div>
@@ -261,5 +148,22 @@ const submit = () => {
 input:focus {
     outline: none;
     box-shadow: none;
+}
+input::-webkit-outer-spin-button,
+input::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+}
+input[type="number"] {
+    -moz-appearance: textfield;
+}
+
+/* Custom Scrollbar Majastic */
+.custom-scrollbar::-webkit-scrollbar {
+    height: 6px;
+}
+.custom-scrollbar::-webkit-scrollbar-thumb {
+    background: #cbd5e1;
+    border-radius: 10px;
 }
 </style>
