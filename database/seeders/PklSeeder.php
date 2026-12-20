@@ -59,6 +59,7 @@ class PklSeeder extends Seeder
             $roleAdmin = Role::firstOrCreate(['role_name' => 'admin']);
             $this->ensureAdminUser($roleAdmin);
             $rplId = JurusanSeeder::resolveId('RPL');
+            $this->seedGeofencingTestCompanies();
             $guruMap = $this->seedGuruMetadata($rplId);
             $pembimbingByPerusahaan = $this->seedCompanyMentors($roleDudi);
             $approverGuruId = ($guruMap['kaprodi_rpl'] ?? reset($guruMap))?->id_guru;
@@ -148,6 +149,31 @@ class PklSeeder extends Seeder
                     'mulai' => '2026-07-06',
                     'selesai' => '2026-12-15',
                 ],
+                // 3 siswa uji coba geofencing GPS di bawah Bapak Guru TEFA (password: password)
+                [
+                    'username' => 'siswa_dummy_4',
+                    'guru' => 'guru_pembimbing',
+                    'perusahaan' => 'Kopi Kenangan Kebayoran Lama',
+                    'status' => 'aktif',
+                    'mulai' => '2026-07-06',
+                    'selesai' => '2026-12-31',
+                ],
+                [
+                    'username' => 'siswa_dummy_5',
+                    'guru' => 'guru_pembimbing',
+                    'perusahaan' => 'SMKN 1 Majalengka (TEFA Uji)',
+                    'status' => 'aktif',
+                    'mulai' => '2026-07-06',
+                    'selesai' => '2026-12-31',
+                ],
+                [
+                    'username' => 'siswa_dummy_7',
+                    'guru' => 'guru_pembimbing',
+                    'perusahaan' => 'Mitra Uji GPS Kebayoran Lama',
+                    'status' => 'aktif',
+                    'mulai' => '2026-07-06',
+                    'selesai' => '2026-12-31',
+                ],
             ];
 
             $placedCount = 0;
@@ -196,9 +222,70 @@ class PklSeeder extends Seeder
             $this->syncPostgresSequences();
 
             if ($this->command) {
-                $this->command->info("PklSeeder selesai: {$placedCount} penempatan PKL lintas 5 perusahaan berhasil disinkronkan.");
+                $this->command->info("PklSeeder selesai: {$placedCount} penempatan PKL lintas 8 perusahaan berhasil disinkronkan.");
             }
         });
+    }
+
+    private function seedGeofencingTestCompanies(): void
+    {
+        $testCompanies = [
+            [
+                'nama_perusahaan' => 'Kopi Kenangan Kebayoran Lama',
+                'alamat_perusahaan' => 'Jl. Raya Kebayoran Lama No. 86, Grogol Selatan, Kec. Kebayoran Lama, Jakarta Selatan',
+                'bidang_usaha' => 'Food & Beverage / Operasional Ritel',
+                'status_kerjasama' => 'Aktif (Uji GPS)',
+                'is_active' => true,
+                'kuota_maksimal' => 5,
+                'deskripsi' => 'Mitra uji coba geofencing presensi di area Kopi Kenangan Kebayoran Lama, Jakarta Selatan.',
+                'benefit' => ['Uang Saku'],
+                'keahlian' => ['POS', 'Administrasi'],
+                'email' => 'uji.koken@epkl.local',
+                'nomor_telepon' => '+62 811-0000-0006',
+                'latitude' => -6.23208,
+                'longitude' => 106.78009,
+                'radius_absensi' => 150,
+            ],
+            [
+                'nama_perusahaan' => 'SMKN 1 Majalengka (TEFA Uji)',
+                'alamat_perusahaan' => 'Jl. Raya Tonjong-Pinangraja No. 55, Cicenang, Kec. Cigasong, Majalengka',
+                'bidang_usaha' => 'Teaching Factory / Rekayasa Perangkat Lunak',
+                'status_kerjasama' => 'Aktif (TEFA Uji GPS)',
+                'is_active' => true,
+                'kuota_maksimal' => 10,
+                'deskripsi' => 'Lokasi uji coba geofencing presensi di lingkungan SMKN 1 Majalengka.',
+                'benefit' => ['Sertifikat'],
+                'keahlian' => ['Laravel', 'Vue.js'],
+                'email' => 'tefa.uji@smkn1majalengka.sch.id',
+                'nomor_telepon' => '+62 811-0000-0007',
+                'latitude' => -6.826216,
+                'longitude' => 108.227005,
+                'radius_absensi' => 150,
+            ],
+            [
+                'nama_perusahaan' => 'Mitra Uji GPS Kebayoran Lama',
+                'alamat_perusahaan' => 'Titik Koordinat Uji (-6.228237, 106.786019), Kebayoran Lama, Jakarta Selatan',
+                'bidang_usaha' => 'Rekayasa Perangkat Lunak',
+                'status_kerjasama' => 'Aktif (Uji GPS)',
+                'is_active' => true,
+                'kuota_maksimal' => 5,
+                'deskripsi' => 'Mitra dummy khusus pengujian check-in dan check-out di koordinat -6.228237, 106.786019.',
+                'benefit' => ['Sertifikat'],
+                'keahlian' => ['Web Development'],
+                'email' => 'uji.kebayoran@epkl.local',
+                'nomor_telepon' => '+62 811-0000-0008',
+                'latitude' => -6.228237,
+                'longitude' => 106.786019,
+                'radius_absensi' => 150,
+            ],
+        ];
+
+        foreach ($testCompanies as $company) {
+            Perusahaan::updateOrCreate(
+                ['nama_perusahaan' => $company['nama_perusahaan']],
+                $company
+            );
+        }
     }
 
     private function ensureAdminUser(Role $roleAdmin): void
@@ -304,6 +391,27 @@ class PklSeeder extends Seeder
                 'nama_pembimbing' => 'Arif Nugroho, M.T',
                 'jabatan' => 'System Architect',
                 'nomor_telepon' => '+62 817-2233-4405',
+            ],
+            [
+                'perusahaan' => 'Kopi Kenangan Kebayoran Lama',
+                'username' => 'dudi_koken_kbl',
+                'nama_pembimbing' => 'Mentor Kopi Kenangan KBL',
+                'jabatan' => 'Store Supervisor',
+                'nomor_telepon' => '+62 818-2233-4406',
+            ],
+            [
+                'perusahaan' => 'SMKN 1 Majalengka (TEFA Uji)',
+                'username' => 'dudi_smkn1_mjl',
+                'nama_pembimbing' => 'Koordinator TEFA SMKN 1',
+                'jabatan' => 'Koordinator TEFA',
+                'nomor_telepon' => '+62 818-2233-4407',
+            ],
+            [
+                'perusahaan' => 'Mitra Uji GPS Kebayoran Lama',
+                'username' => 'dudi_uji_kbl',
+                'nama_pembimbing' => 'Mentor Uji Kebayoran',
+                'jabatan' => 'Engineering Mentor',
+                'nomor_telepon' => '+62 818-2233-4408',
             ],
         ];
 

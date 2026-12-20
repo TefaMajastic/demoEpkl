@@ -16,6 +16,7 @@ use App\Models\Siswa;
 use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -136,6 +137,11 @@ class GuruPresensiTest extends TestCase
     {
         $data = $this->seedTwoGurusWithStudents();
         $pklA = $data['a']['pkl'];
+        $pklA->pengajuanPerusahaan->perusahaan->update([
+            'latitude' => -6.8364,
+            'longitude' => 108.2272,
+            'radius_absensi' => 100,
+        ]);
         $pklB = $data['b']['pkl'];
 
         // Seed 1 Masuk record for Guru A's student with datang + pulang photos
@@ -233,6 +239,11 @@ class GuruPresensiTest extends TestCase
     {
         $data = $this->seedTwoGurusWithStudents();
         $pklA = $data['a']['pkl'];
+        $pklA->pengajuanPerusahaan->perusahaan->update([
+            'latitude' => -6.8364,
+            'longitude' => 108.2272,
+            'radius_absensi' => 100,
+        ]);
         $pklB = $data['b']['pkl'];
 
         $izinA1 = Absensi::create([
@@ -300,6 +311,11 @@ class GuruPresensiTest extends TestCase
     {
         $data = $this->seedTwoGurusWithStudents();
         $pklA = $data['a']['pkl'];
+        $pklA->pengajuanPerusahaan->perusahaan->update([
+            'latitude' => -6.8364,
+            'longitude' => 108.2272,
+            'radius_absensi' => 100,
+        ]);
         $pklB = $data['b']['pkl'];
 
         // Future date is rejected
@@ -364,5 +380,143 @@ class GuruPresensiTest extends TestCase
             ->assertRedirect('/guru/presensi')
             ->assertSessionHas('success');
         $this->assertDatabaseMissing('absensi', ['id_absensi' => $manualAlpa->id_absensi]);
+    }
+
+    public function test_student_checkin_and_checkout_flow_safely_to_guru_across_conditions(): void
+    {
+        Storage::fake('public');
+        config([
+            'filesystems.disks.s3.key' => null,
+            'filesystems.disks.s3.secret' => null,
+            'filesystems.disks.s3.bucket' => null,
+        ]);
+
+        $data = $this->seedTwoGurusWithStudents();
+        Carbon::setTestNow(Carbon::create(2026, 12, 20, 8, 15, 0, 'Asia/Jakarta'));
+        $userSiswa = $data['a']['userSiswa'];
+        $userGuru = $data['a']['userGuru'];
+        $pklA = $data['a']['pkl'];
+        $pklA->pengajuanPerusahaan->perusahaan->update([
+            'latitude' => -6.8364,
+            'longitude' => 108.2272,
+            'radius_absensi' => 100,
+        ]);
+
+        // Kondisi 1: Check-In saja (belum Check-Out) -> langsung terbaca di Guru dengan foto datang & pulang "—"
+        $webpBytes = base64_decode('UklGRh4AAABXRUJQVlA4TBEAAAAvAAAAAAfQ//73v/+BiOh/AAA=');
+
+        $this->actingAs($userSiswa)
+            ->post('/kehadiran/check-in', [
+                'latitude' => -6.8364,
+                'longitude' => 108.2272,
+                'foto' => UploadedFile::fake()->createWithContent('datang.webp', $webpBytes),
+            ])
+            ->assertRedirect('/kehadiran')
+            ->assertSessionHas('success');
+
+        $absensi = Absensi::where('id_pkl', $pklA->id_pkl)->latest('id_absensi')->firstOrFail();
+        $this->assertSame('2026-12-20', Carbon::parse($absensi->tanggal)->toDateString());
+
+        $this->actingAs($userGuru)
+            ->get('/guru/presensi')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('presensiItems.0.id', $absensi->id_absensi)
+                ->where('presensiItems.0.status', 'Masuk')
+                ->where('presensiItems.0.datang', '08:15')
+                ->where('presensiItems.0.pulang', '—')
+                ->where('presensiStats.0.value', 1)
+            );
+
+        $this->actingAs($userGuru)
+            ->get("/guru/presensi/{$absensi->id_absensi}")
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('presensiData.datang', '08:15')
+                ->where('presensiData.pulang', '—')
+                ->where('presensiData.koordinatDatang', '-6.8364, 108.2272')
+                ->where('presensiData.koordinatPulang', null)
+                ->where('presensiData.fotoPulangUrl', null)
+                ->where('presensiData.fotoDatangUrl', fn ($url) => is_string($url) && str_contains($url, 'absensi-datang/'))
+            );
+
+        // Kondisi 2: Check-Out di luar radius ditolak (jam_pulang tetap null di Guru)
+        Carbon::setTestNow(Carbon::create(2026, 12, 20, 17, 5, 0, 'Asia/Jakarta'));
+        $this->actingAs($userSiswa)
+            ->post('/kehadiran/check-out', [
+                'latitude' => -6.228237,
+                'longitude' => 106.786019,
+                'foto' => UploadedFile::fake()->createWithContent('pulang_far.webp', $webpBytes),
+            ])
+            ->assertSessionHasErrors('gps');
+
+        $this->assertNull($absensi->fresh()->jam_pulang);
+
+        // Kondisi 3: Check-Out sah -> jam pulang, koordinat pulang, & kedua foto WebP tampil di Guru
+        $this->actingAs($userSiswa)
+            ->post('/kehadiran/check-out', [
+                'latitude' => -6.83642,
+                'longitude' => 108.22722,
+                'foto' => UploadedFile::fake()->createWithContent('pulang_ok.webp', $webpBytes),
+            ])
+            ->assertRedirect('/kehadiran')
+            ->assertSessionHas('success');
+
+        $this->actingAs($userGuru)
+            ->get("/guru/presensi/{$absensi->id_absensi}")
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('presensiData.datang', '08:15')
+                ->where('presensiData.pulang', '17:05')
+                ->where('presensiData.koordinatDatang', '-6.8364, 108.2272')
+                ->where('presensiData.koordinatPulang', '-6.83642, 108.22722')
+                ->where('presensiData.fotoDatangUrl', fn ($url) => is_string($url) && str_contains($url, 'absensi-datang/'))
+                ->where('presensiData.fotoPulangUrl', fn ($url) => is_string($url) && str_contains($url, 'absensi-pulang/'))
+            );
+
+        // Kondisi 4: Perusahaan tanpa koordinat (null) tetap bisa Check-In hari berikutnya & masuk ke Guru
+        $perusahaan = $pklA->pengajuanPerusahaan->perusahaan;
+        $perusahaan->update(['latitude' => null, 'longitude' => null]);
+
+        Carbon::setTestNow(Carbon::create(2026, 12, 21, 7, 50, 0, 'Asia/Jakarta'));
+        $this->actingAs($userSiswa)
+            ->post('/kehadiran/check-in', [
+                'latitude' => -6.228237,
+                'longitude' => 106.786019,
+                'foto' => UploadedFile::fake()->createWithContent('datang_null_coords.webp', $webpBytes),
+            ])
+            ->assertRedirect('/kehadiran')
+            ->assertSessionHas('success');
+
+        $absensiNextDay = Absensi::where('id_pkl', $pklA->id_pkl)
+            ->latest('id_absensi')
+            ->firstOrFail();
+        $this->assertSame('2026-12-21', Carbon::parse($absensiNextDay->tanggal)->toDateString());
+
+        $this->actingAs($userGuru)
+            ->get("/guru/presensi/{$absensiNextDay->id_absensi}")
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('presensiData.datang', '07:50')
+                ->where('presensiData.koordinatDatang', '-6.228237, 106.786019')
+            );
+
+        // Kondisi 5: Jika tanggal sudah ditandai Alpa manual oleh Guru, Check-In siswa ditolak (tidak menimpa)
+        $this->actingAs($userGuru)
+            ->post('/guru/presensi/alpa', [
+                'id_pkl' => $pklA->id_pkl,
+                'tanggal' => '2026-12-19',
+                'catatan' => 'Tidak hadir tanpa kabar',
+            ])
+            ->assertRedirect('/guru/presensi');
+
+        Carbon::setTestNow(Carbon::create(2026, 12, 19, 8, 0, 0, 'Asia/Jakarta'));
+        $this->actingAs($userSiswa)
+            ->post('/kehadiran/check-in', [
+                'latitude' => -6.228237,
+                'longitude' => 106.786019,
+                'foto' => UploadedFile::fake()->createWithContent('blocked.webp', $webpBytes),
+            ])
+            ->assertSessionHasErrors('absensi');
     }
 }

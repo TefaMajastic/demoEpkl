@@ -371,8 +371,8 @@ class GuruMasterDataTest extends TestCase
         // Re-run second time to guarantee zero duplicates
         $this->seed(PklSeeder::class);
 
-        $this->assertDatabaseCount('pembimbing_perusahaan', 5);
-        $this->assertDatabaseCount('pkl', 10);
+        $this->assertDatabaseCount('pembimbing_perusahaan', 8);
+        $this->assertDatabaseCount('pkl', 13);
 
         $guruPembimbing = Guru::whereHas('user', fn ($q) => $q->where('username', 'guru_pembimbing'))->firstOrFail();
         $kaprodi = Guru::whereHas('user', fn ($q) => $q->where('username', 'kaprodi_rpl'))->firstOrFail();
@@ -381,7 +381,7 @@ class GuruMasterDataTest extends TestCase
         $this->assertNotEmpty($guruPembimbing->nomor_telepon);
         $this->assertSame('aktif', $guruPembimbing->status);
 
-        $this->assertSame(7, Pkl::where('id_guru', $guruPembimbing->id_guru)->count());
+        $this->assertSame(10, Pkl::where('id_guru', $guruPembimbing->id_guru)->count());
         $this->assertSame(3, Pkl::where('id_guru', $kaprodi->id_guru)->count());
         $this->assertDatabaseHas('users', ['username' => 'admin_tefa']);
     }
