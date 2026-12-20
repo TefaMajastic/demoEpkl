@@ -41,45 +41,56 @@ watch(
     },
 );
 
+const getCanvasPoint = (e, canvasEl) => {
+    const rect = canvasEl.getBoundingClientRect();
+    const scaleX = canvasEl.width / (rect.width || 1);
+    const scaleY = canvasEl.height / (rect.height || 1);
+    return {
+        x: (e.clientX - rect.left) * scaleX,
+        y: (e.clientY - rect.top) * scaleY,
+    };
+};
+
 const start = (e, who) => {
-    drawing = true;
+    const canvasEl = who === "siswa" ? canvasSiswa.value : canvasPembimbing.value;
     targetCtx = who === "siswa" ? ctxSiswa : ctxPembimbing;
+    if (!canvasEl || !targetCtx) return;
 
-    const rect =
-        who === "siswa"
-            ? canvasSiswa.value.getBoundingClientRect()
-            : canvasPembimbing.value.getBoundingClientRect();
-
+    drawing = true;
+    const { x, y } = getCanvasPoint(e, canvasEl);
     targetCtx.beginPath();
-    targetCtx.moveTo(e.clientX - rect.left, e.clientY - rect.top);
+    targetCtx.moveTo(x, y);
 };
 
 const draw = (e, who) => {
     if (!drawing) return;
+    const canvasEl = who === "siswa" ? canvasSiswa.value : canvasPembimbing.value;
+    if (!canvasEl || !targetCtx) return;
 
-    const rect =
-        who === "siswa"
-            ? canvasSiswa.value.getBoundingClientRect()
-            : canvasPembimbing.value.getBoundingClientRect();
-
-    targetCtx.lineTo(e.clientX - rect.left, e.clientY - rect.top);
+    const { x, y } = getCanvasPoint(e, canvasEl);
+    targetCtx.lineTo(x, y);
     targetCtx.stroke();
 };
 
 const stop = () => (drawing = false);
 
-const clearSiswa = () =>
+const clearSiswa = () => {
+    if (!ctxSiswa || !canvasSiswa.value) return;
     ctxSiswa.clearRect(0, 0, canvasSiswa.value.width, canvasSiswa.value.height);
+};
 
-const clearPembimbing = () =>
+const clearPembimbing = () => {
+    if (!ctxPembimbing || !canvasPembimbing.value) return;
     ctxPembimbing.clearRect(
         0,
         0,
         canvasPembimbing.value.width,
         canvasPembimbing.value.height,
     );
+};
 
 const isSigned = () => {
+    if (!canvasSiswa.value || !canvasPembimbing.value) return false;
     const blank = document.createElement("canvas");
     blank.width = canvasSiswa.value.width;
     blank.height = canvasSiswa.value.height;
@@ -100,7 +111,7 @@ const submit = () => {
 <template>
     <div
         v-if="show"
-        class="fixed inset-0 z-[99999] flex items-center justify-center"
+        class="fixed inset-0 z-[99999] flex items-center justify-center p-4"
     >
         <!-- background -->
         <div
@@ -110,7 +121,7 @@ const submit = () => {
 
         <!-- modal -->
         <div
-            class="relative bg-white w-[500px] rounded-xl p-6 space-y-5 shadow-2xl"
+            class="relative bg-white w-full max-w-[500px] max-h-[92vh] overflow-y-auto rounded-xl p-5 sm:p-6 space-y-5 shadow-2xl"
         >
             <h2 class="font-bold text-lg text-center">
                 {{ mode === "checkin" ? "Paraf Check In" : "Paraf Check Out" }}
@@ -122,11 +133,12 @@ const submit = () => {
                     ref="canvasSiswa"
                     width="450"
                     height="120"
-                    class="border rounded-lg w-full"
-                    @mousedown="(e) => start(e, 'siswa')"
-                    @mousemove="(e) => draw(e, 'siswa')"
-                    @mouseup="stop"
-                    @mouseleave="stop"
+                    class="border rounded-lg w-full touch-none bg-white"
+                    @pointerdown.prevent="(e) => start(e, 'siswa')"
+                    @pointermove.prevent="(e) => draw(e, 'siswa')"
+                    @pointerup="stop"
+                    @pointerleave="stop"
+                    @pointercancel="stop"
                 />
                 <button @click="clearSiswa" class="text-sm text-red-500 mt-1">
                     Hapus
@@ -139,11 +151,12 @@ const submit = () => {
                     ref="canvasPembimbing"
                     width="450"
                     height="120"
-                    class="border rounded-lg w-full"
-                    @mousedown="(e) => start(e, 'pembimbing')"
-                    @mousemove="(e) => draw(e, 'pembimbing')"
-                    @mouseup="stop"
-                    @mouseleave="stop"
+                    class="border rounded-lg w-full touch-none bg-white"
+                    @pointerdown.prevent="(e) => start(e, 'pembimbing')"
+                    @pointermove.prevent="(e) => draw(e, 'pembimbing')"
+                    @pointerup="stop"
+                    @pointerleave="stop"
+                    @pointercancel="stop"
                 />
                 <button
                     @click="clearPembimbing"

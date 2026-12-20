@@ -74,6 +74,11 @@ const catatanItems = reactive([
     "Pada tanggal 30 Juni 2025 Pukul 10.00 di Bengkel Kompetensi Keahlian, wajib hadir untuk mendapatkan pembekalan pada masing-masing Kompetensi Keahlian",
     "Pembekalan oleh Pembimbing PKL disesuaikan dengan kondisi yang ada.",
 ]);
+const printPage = () => {
+    if (typeof window !== "undefined" && typeof window.print === "function") {
+        window.print();
+    }
+};
 </script>
 
 <template>
@@ -98,6 +103,8 @@ const catatanItems = reactive([
         <div class="flex flex-wrap gap-3">
             <!-- ADMIN ONLY: tombol Edit & Simpan Data disembunyikan di halaman Siswa (Siswa hanya Read-Only + Cetak; form edit khusus Portal Admin menyimpan JSON via JadwalStorageService) -->
             <button
+                type="button"
+                @click="printPage"
                 class="flex items-center gap-2 bg-white border border-gray-200 text-gray-800 px-5 py-2.5 rounded-xl font-bold text-sm shadow-sm hover:bg-gray-50 transition-all"
             >
                 <Icon name="action/cetak" class="h-6 w-6" />
@@ -107,12 +114,12 @@ const catatanItems = reactive([
     </div>
 
     <div
-        class="max-w-7xl mx-auto bg-white rounded-[20px] shadow-sm border border-gray-200 overflow-hidden mb-8 p-6 md:p-10"
+        class="max-w-7xl mx-auto bg-white rounded-[20px] shadow-sm border border-gray-200 overflow-hidden mb-8 p-4 sm:p-6 md:p-10"
     >
         <div
-            class="overflow-hidden border border-gray-200 rounded-xl shadow-sm"
+            class="overflow-x-auto border border-gray-200 rounded-xl shadow-sm"
         >
-            <table class="w-full border-collapse">
+            <table class="w-full min-w-[560px] border-collapse">
                 <thead>
                     <tr class="bg-gray-50/50 text-black text-sm font-bold">
                         <th

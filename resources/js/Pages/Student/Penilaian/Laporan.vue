@@ -86,12 +86,17 @@ const statusClassNilaiAkhir = computed(() => {
         ? "text-green-700 bg-green-100"
         : "text-red-700 bg-red-100";
 });
+const printPage = () => {
+    if (typeof window !== "undefined" && typeof window.print === "function") {
+        window.print();
+    }
+};
 </script>
 
 <template>
     <Head title="Penilaian Laporan" />
 
-    <div class="min-h-screen bg-[#f4f7f9] p-4 sm:p-8 font-sans">
+    <div class="min-h-screen bg-[#f4f7f9] sm:p-2 md:p-4 font-sans">
         <div class="max-w-7xl mx-auto">
             <!-- Header & Tombol Aksi -->
             <div
@@ -112,7 +117,9 @@ const statusClassNilaiAkhir = computed(() => {
                 <div class="flex items-center gap-3">
                     <!-- GURU/ADMIN ONLY: tombol Edit & Simpan Data disembunyikan untuk Siswa (UC-NIL-04 bersifat Read-Only; penilaian diinput Guru pada Portal Guru) -->
                     <button
-                        class="flex items-center gap-2 px-8 py-3 bg-white border border-gray-200 rounded-lg text-gray-800 font-bold hover:bg-gray-50 transition shadow-sm"
+                        type="button"
+                        @click="printPage"
+                        class="flex items-center gap-2 px-6 sm:px-8 py-3 bg-white border border-gray-200 rounded-lg text-gray-800 font-bold hover:bg-gray-50 transition shadow-sm"
                     >
                         <Icon name="action/cetak" class="w-5 h-5" />
                         Cetak
@@ -164,9 +171,9 @@ const statusClassNilaiAkhir = computed(() => {
                             Panduan Penilaian
                         </h3>
                         <div
-                            class="rounded-xl overflow-hidden border border-gray-300"
+                            class="rounded-xl overflow-x-auto border border-gray-300"
                         >
-                            <table class="w-full border-collapse">
+                            <table class="w-full min-w-[640px] border-collapse">
                                 <thead>
                                     <tr class="bg-[#025E88] text-white">
                                         <th

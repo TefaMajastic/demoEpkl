@@ -21,7 +21,7 @@ const handleOpenPresensi = (mode) => {
 </script>
 
 <template>
-    <div class="flex h-screen bg-gray-100 overflow-hidden">
+    <div class="flex h-dvh bg-gray-100 overflow-hidden">
         <!-- Overlay untuk mobile sidebar -->
         <div
             v-if="isSidebarOpen"
@@ -37,9 +37,9 @@ const handleOpenPresensi = (mode) => {
             @openPresensi="handleOpenPresensi"
         />
 
-        <div class="flex-1 flex flex-col h-screen overflow-hidden">
+        <div class="flex-1 min-w-0 flex flex-col h-dvh overflow-hidden">
             <header
-                class="bg-white shadow-sm h-16 flex items-center px-4 md:hidden z-30 relative"
+                class="bg-white shadow-sm h-16 shrink-0 flex items-center px-4 md:hidden z-30 relative"
             >
                 <button
                     @click="isSidebarOpen = true"
@@ -60,7 +60,7 @@ const handleOpenPresensi = (mode) => {
                         />
                     </svg>
                 </button>
-                <span class="ml-4 font-bold text-gray-700">E-PKL Majestic</span>
+                <span class="ml-4 font-bold text-gray-700">E-PKL Majastic</span>
             </header>
 
             <main

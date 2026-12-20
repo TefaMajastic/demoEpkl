@@ -69,7 +69,7 @@ const submit = () => {
 <template>
     <Head title="Edit Profil" />
 
-    <div class="min-h-screen p-4 sm:p-8">
+    <div class="min-h-screen sm:p-2 md:p-4">
         <div class="max-w-7xl mx-auto flex items-center gap-4 mb-6">
             <div class="bg-black p-2 rounded-full">
                 <svg
@@ -94,9 +94,9 @@ const submit = () => {
 
         <form @submit.prevent="submit" class="max-w-7xl mx-auto">
             <div
-                class="bg-white rounded-[25px] shadow-sm border border-gray-100 p-8 md:p-12"
+                class="bg-white rounded-[25px] shadow-sm border border-gray-100 p-5 sm:p-8 md:p-12"
             >
-                <div class="flex items-center gap-6 md:gap-8 mb-8">
+                <div class="flex flex-col sm:flex-row items-center gap-4 sm:gap-6 md:gap-8 mb-8 text-center sm:text-left">
                     <img
                         v-if="foto_profil"
                         :src="foto_profil"

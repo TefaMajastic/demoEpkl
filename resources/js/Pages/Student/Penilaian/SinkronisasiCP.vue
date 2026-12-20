@@ -1,6 +1,6 @@
 <script setup>
 import AppLayout from "@/Layouts/AppLayout.vue";
-import { Head, useForm, usePage } from "@inertiajs/vue3";
+import { Head, useForm } from "@inertiajs/vue3";
 import { computed } from "vue";
 
 defineOptions({ layout: AppLayout });
@@ -12,15 +12,12 @@ const props = defineProps({
     },
 });
 
-const page = usePage();
 const form = useForm({
     cp_items: props.cpItems.map((item) => ({
         id_indikator: item.id_indikator,
         catatan: item.catatan || "",
     })),
 });
-
-const flashSuccess = computed(() => page.props.flash?.success);
 
 const submit = () => {
     form.post(route("penilaian.sinkronisasi.store"), {
@@ -43,10 +40,6 @@ const printPage = () => window.print();
                 SINKRONISASI CAPAIAN PEMBELAJARAN (CP) DAN<br />
                 KETERLAKSANAAN KEGIATAN PKL DI DU/DI
             </p>
-        </div>
-
-        <div v-if="flashSuccess" class="mx-6 mb-6 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-700">
-            {{ flashSuccess }}
         </div>
 
         <div class="px-6 mb-8 overflow-x-auto custom-scrollbar">

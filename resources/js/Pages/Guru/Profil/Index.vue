@@ -33,6 +33,7 @@ const profileData = computed(() => {
             nomor_induk_kepegawaian:
                 props.guruProfile.nomor_induk_kepegawaian ?? "-",
             jabatan: props.guruProfile.jabatan ?? "Guru Pembimbing",
+            jurusan: props.guruProfile.jurusan ?? "-",
             nomor_telepon: props.guruProfile.nomor_telepon ?? "",
             status: props.guruProfile.status ?? "aktif",
         };
@@ -45,6 +46,7 @@ const profileData = computed(() => {
             authGuru?.nomor_induk_kepegawaian ||
             guruPrototypeState.profile.nomor_induk_kepegawaian,
         jabatan: authGuru?.jabatan || guruPrototypeState.profile.jabatan,
+        jurusan: authGuru?.jurusan?.nama_jurusan || "-",
         nomor_telepon:
             authGuru?.nomor_telepon ?? guruPrototypeState.profile.nomor_telepon,
         status: authGuru?.status || guruPrototypeState.profile.status,
@@ -97,9 +99,9 @@ const confirmSaveProfile = () => {
                 confirmOpen.value = false;
             },
             onSuccess: () => {
-                savedToast.value =
-                    page.props.flash?.success ||
-                    "Perubahan kontak berhasil disimpan.";
+                savedToast.value = page.props.flash?.success
+                    ? ""
+                    : "Perubahan kontak berhasil disimpan.";
             },
             onError: (errors) => {
                 validationError.value =
@@ -174,6 +176,13 @@ const confirmSaveProfile = () => {
                         <p class="text-[#607D8B]">Jabatan Struktural</p>
                         <p class="text-[#263238] font-medium">
                             {{ profileData.jabatan }}
+                        </p>
+                    </div>
+
+                    <div>
+                        <p class="text-[#607D8B]">Program Keahlian / Jurusan</p>
+                        <p class="text-[#263238] font-medium">
+                            {{ profileData.jurusan }}
                         </p>
                     </div>
 

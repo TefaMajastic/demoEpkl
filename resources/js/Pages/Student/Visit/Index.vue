@@ -71,7 +71,7 @@ const formatDate = (dateStr) => {
             <!-- INFO PERUSAHAAN -->
             <div
                 v-if="props.perusahaan"
-                class="bg-white border border-gray-200 rounded-xl px-4 py-3 shadow-sm min-w-[260px]"
+                class="bg-white border border-gray-200 rounded-xl px-4 py-3 shadow-sm w-full md:w-auto md:min-w-[260px]"
             >
                 <p
                     class="text-[11px] font-bold text-gray-400 uppercase tracking-wider"

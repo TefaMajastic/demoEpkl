@@ -154,7 +154,7 @@ const resetFilters = () => {
             </select>
 
             <select
-                v-if="props.periodeOptions?.length > 1"
+                v-if="props.periodeOptions?.length > 0"
                 :value="props.selectedPeriodeId ?? ''"
                 @change="onPeriodeChange"
                 class="rounded-[7px] border border-[#E0E7ED] bg-white text-[12px] font-medium text-[#0277BD] pl-3 pr-8 py-2 focus:ring-[#039BE5] focus:border-[#039BE5]"

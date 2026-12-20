@@ -27,12 +27,17 @@ const props = defineProps({
 });
 
 const kkm = computed(() => props.kkm ?? 75);
+const printPage = () => {
+    if (typeof window !== "undefined" && typeof window.print === "function") {
+        window.print();
+    }
+};
 </script>
 
 <template>
     <Head title="Penilaian Keterampilan Baru" />
 
-    <div class="min-h-screen bg-[#f4f7f9] p-4 sm:p-8 font-sans">
+    <div class="min-h-screen bg-[#f4f7f9] sm:p-2 md:p-4 font-sans">
         <div class="max-w-7xl mx-auto">
             <!-- Header & Tombol Aksi -->
             <div
@@ -54,7 +59,8 @@ const kkm = computed(() => props.kkm ?? 75);
                     <!-- DUDI/GURU ONLY: tombol Edit & Simpan Penilaian disembunyikan untuk Siswa (UC-NIL-03 bersifat Read-Only) -->
                     <button
                         type="button"
-                        class="flex items-center gap-2 px-8 py-3 bg-white border border-gray-200 rounded-lg text-gray-800 font-bold hover:bg-gray-50 transition shadow-sm"
+                        @click="printPage"
+                        class="flex items-center gap-2 px-6 sm:px-8 py-3 bg-white border border-gray-200 rounded-lg text-gray-800 font-bold hover:bg-gray-50 transition shadow-sm"
                     >
                         <Icon name="action/cetak" class="w-5 h-5" />
                         Cetak

@@ -258,8 +258,8 @@ class DatabaseSeeder extends Seeder
         // 10 Dummy Siswa untuk Antrean
         for ($i = 2; $i <= 11; $i++) {
             $idUser = $i + 10; // offset id_user
-            $idJurusan = $jurusans[array_rand($jurusans)];
-            $kelas = $jurusanMap[$idJurusan][array_rand($jurusanMap[$idJurusan])];
+            $idJurusan = $jurusans[($i - 2) % count($jurusans)];
+            $kelas = $jurusanMap[$idJurusan][($i - 2) % count($jurusanMap[$idJurusan])];
 
             $users[] = [
                 'id_user' => $idUser,

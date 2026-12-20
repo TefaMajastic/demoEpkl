@@ -1,6 +1,6 @@
 <script setup>
 import AuthenticatedLayout from "@/Layouts/AppLayout.vue";
-import { Head, useForm, usePage } from "@inertiajs/vue3";
+import { Head, useForm } from "@inertiajs/vue3";
 import { computed, ref } from "vue";
 
 defineOptions({ layout: AuthenticatedLayout });
@@ -10,13 +10,11 @@ const props = defineProps({
     activeFile: Object,
 });
 
-const page = usePage();
 const showUploadModal = ref(false);
 const fileInput = ref(null);
 const selectedFile = ref(null);
 const form = useForm({ laporan: null });
 
-const flashSuccess = computed(() => page.props.flash?.success);
 const aturanTemplate = computed(() => props.templates?.aturan_penulisan ?? null);
 const coverTemplate = computed(() => props.templates?.template_cover ?? null);
 const isiTemplate = computed(() => props.templates?.isi_laporan ?? null);
@@ -70,10 +68,6 @@ const uploadLaporan = () => {
                 </svg>
                 Upload File
             </button>
-        </div>
-
-        <div v-if="flashSuccess" class="mb-5 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-700">
-            {{ flashSuccess }}
         </div>
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-5 mb-8">

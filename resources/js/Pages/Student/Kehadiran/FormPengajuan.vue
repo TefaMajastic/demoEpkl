@@ -114,7 +114,7 @@ const submitForm = () => {
 <template>
     <Head :title="isSakit ? 'Laporan Sakit PKL' : 'Pengajuan Izin PKL'" />
 
-    <div class="max-w-4xl mx-auto p-4 sm:p-8">
+    <div class="max-w-4xl mx-auto sm:p-2 md:p-4">
         <div class="mb-8">
             <h1 class="text-2xl font-bold text-black">
                 {{ isSakit ? "Laporan Sakit PKL" : "Pengajuan Izin PKL" }}
@@ -132,7 +132,7 @@ const submitForm = () => {
             class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden"
         >
             <div
-                class="bg-[#005B8A] px-8 py-5 flex items-center gap-3 text-white"
+                class="bg-[#005B8A] px-5 sm:px-8 py-4 sm:py-5 flex items-center gap-3 text-white"
             >
                 <div class="bg-[#CAF1FF] p-2 rounded-lg">
                     <Icon
@@ -153,7 +153,7 @@ const submitForm = () => {
                 </h2>
             </div>
 
-            <form @submit.prevent="submitForm" class="p-8 md:p-10 space-y-8">
+            <form @submit.prevent="submitForm" class="p-5 sm:p-8 md:p-10 space-y-6 sm:space-y-8">
                 <div class="rounded-xl border border-sky-200 bg-sky-50 px-4 py-3 text-xs text-sky-800 leading-relaxed">
                     Jika pengajuan izin atau sakit Anda sebelumnya berstatus
                     <strong>Ditolak (rejected)</strong>, Anda dapat mengajukan

@@ -82,7 +82,7 @@ const catatan = ref(
         ? ""
         : "Siswa menunjukkan peningkatan keterampilan troubleshooting. Perlu melengkapi dokumentasi kegiatan dan menyelesaikan revisi laporan sebelum evaluasi akhir.",
 );
-const parafConfirmed = ref(true);
+const parafConfirmed = ref(false);
 const confirmOpen = ref(false);
 const submitting = ref(false);
 const validationError = ref("");

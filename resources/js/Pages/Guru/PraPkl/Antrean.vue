@@ -189,12 +189,12 @@ const submitReview = async (keputusan) => {
 <template>
     <Head title="Guru | Antrean Validasi Pra-PKL" />
 
-    <div class="min-h-screen bg-[#F8F9FB] font-sans text-gray-900 flex overflow-hidden">
+    <div class="min-h-screen bg-[#F8F9FB] font-sans text-gray-900 flex flex-col lg:flex-row overflow-x-hidden">
 
         <!-- BAGIAN KIRI: DAFTAR ANTREAN (Full width jika review tutup, menyusut jika buka) -->
         <div
-            class="flex-1 transition-all duration-300 p-6 overflow-y-auto"
-            :class="selectedReviewId ? 'w-1/3 opacity-50 select-none pointer-events-none sm:pointer-events-auto sm:opacity-100' : 'w-full'"
+            class="flex-1 transition-all duration-300 p-4 sm:p-6 overflow-y-auto"
+            :class="selectedReviewId ? 'hidden lg:block lg:w-1/3' : 'w-full'"
         >
             <!-- TOP FILTER BAR -->
             <div class="bg-white rounded-xl border border-gray-200 p-6 mb-6 flex transition-all duration-300"
@@ -284,33 +284,33 @@ const submitReview = async (keputusan) => {
                 <div class="divide-y divide-[#D9E2F2] bg-white">
                     <div v-for="item in props.daftar_antrean.data" :key="item.id" class="flex flex-col">
                         <!-- Row Utama -->
-                        <div class="flex items-center hover:bg-gray-50 transition-all duration-300 cursor-pointer group"
-                             :class="selectedReviewId ? 'p-3 gap-3' : 'p-5 gap-4 sm:gap-6'">
-                            <input type="checkbox" class="rounded border-gray-300 text-primary transition-all duration-300"
-                                   :class="selectedReviewId ? 'w-4 h-4' : 'w-5 h-5'">
+                        <div class="flex flex-wrap sm:flex-nowrap items-center hover:bg-gray-50 transition-all duration-300 cursor-pointer group"
+                             :class="selectedReviewId ? 'p-3 gap-3' : 'p-4 sm:p-5 gap-3 sm:gap-6'">
+                            <input type="checkbox" class="rounded border-gray-300 text-primary transition-all duration-300 shrink-0"
+                                   :class="selectedReviewId ? 'w-4 h-4' : 'w-4 h-4 sm:w-5 sm:h-5'">
 
                             <!-- Profile -->
                             <div class="bg-blue-100 text-primary rounded-lg flex items-center justify-center shrink-0 transition-all duration-300"
-                                 :class="selectedReviewId ? 'w-9 h-9' : 'w-12 h-12'">
-                                <svg fill="currentColor" viewBox="0 0 20 20" class="transition-all duration-300" :class="selectedReviewId ? 'w-5 h-5' : 'w-6 h-6'"><path fill-rule="evenodd" d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z" clip-rule="evenodd"></path></svg>
+                                 :class="selectedReviewId ? 'w-9 h-9' : 'w-10 h-10 sm:w-12 sm:h-12'">
+                                <svg fill="currentColor" viewBox="0 0 20 20" class="transition-all duration-300" :class="selectedReviewId ? 'w-5 h-5' : 'w-5 h-5 sm:w-6 sm:h-6'"><path fill-rule="evenodd" d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z" clip-rule="evenodd"></path></svg>
                             </div>
 
                             <!-- Text Info -->
-                            <div class="flex-1 min-w-0">
+                            <div class="flex-1 min-w-[140px]">
                                 <h4 class="font-bold text-gray-900 truncate transition-all duration-300"
                                     :class="selectedReviewId ? 'text-sm' : 'text-base'">{{ item.profil_siswa.nama_lengkap }}</h4>
                                 <p class="text-gray-600 truncate transition-all duration-300"
                                    :class="selectedReviewId ? 'text-[11px]' : 'text-sm'">{{ item.profil_siswa.jurusan }}</p>
                                 <div class="flex items-center text-gray-400 mt-1 transition-all duration-300"
                                      :class="selectedReviewId ? 'gap-1 text-[10px]' : 'gap-1.5 text-xs'">
-                                    <Icon name="stepper/info_clock" class="transition-all duration-300" :class="selectedReviewId ? 'w-3 h-3' : 'w-3.5 h-3.5'" />
-                                    <span>{{ item.waktu_submit }}</span>
+                                    <Icon name="stepper/info_clock" class="transition-all duration-300 shrink-0" :class="selectedReviewId ? 'w-3 h-3' : 'w-3.5 h-3.5'" />
+                                    <span class="truncate">{{ item.waktu_submit }}</span>
                                 </div>
                             </div>
 
                             <!-- Actions & Status -->
-                            <div class="flex items-center shrink-0 transition-all duration-300"
-                                 :class="selectedReviewId ? 'gap-2' : 'gap-6'">
+                            <div class="flex items-center justify-end w-full sm:w-auto shrink-0 transition-all duration-300"
+                                 :class="selectedReviewId ? 'gap-2' : 'gap-3 sm:gap-6'">
 
                                 <div class="transform transition-transform duration-300" :class="selectedReviewId ? 'scale-[0.80] origin-right' : ''">
                                     <StatusBadge :status="item.status_approval" />
@@ -329,8 +329,8 @@ const submitReview = async (keputusan) => {
                         <!-- Accordion Detail File -->
                         <div v-if="expandedId === item.id" class="bg-gray-50 p-6 border-t border-gray-100">
                             <div v-if="isLoadingFiles" class="text-center py-4 text-gray-500">Memuat berkas...</div>
-                            <div v-else class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
-                                <table class="w-full text-left text-sm">
+                            <div v-else class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-x-auto">
+                                <table class="w-full min-w-[560px] text-left text-sm">
                                     <thead class="bg-[#115E7C] text-white">
                                         <tr>
                                             <th class="px-6 py-4 font-semibold rounded-tl-xl">Nama File</th>
@@ -382,7 +382,7 @@ const submitReview = async (keputusan) => {
         <!-- BAGIAN KANAN: SPLIT SCREEN REVIEW -->
         <div
             v-if="selectedReviewId"
-            class="w-2/3 h-screen bg-gray-50 shadow-2xl border-l border-gray-200 flex flex-col transform transition-transform duration-300 translate-x-0"
+            class="w-full lg:w-2/3 min-h-screen lg:h-screen bg-gray-50 shadow-2xl border-l border-gray-200 flex flex-col transform transition-transform duration-300 translate-x-0"
         >
             <div v-if="isReviewLoading" class="flex-1 flex items-center justify-center">
                 <div class="w-10 h-10 border-4 border-primary border-t-transparent rounded-full animate-spin"></div>
@@ -390,7 +390,7 @@ const submitReview = async (keputusan) => {
             <div v-else-if="reviewData" class="flex-1 flex flex-col overflow-hidden">
 
                 <!-- HEADER DOCUMENT INFO (FULL WIDTH MEMOTONG CATATAN) -->
-                <div class="bg-white border-b border-gray-200 p-4 flex items-center justify-between shadow-sm z-20 shrink-0">
+                <div class="bg-white border-b border-gray-200 p-4 flex flex-wrap items-center justify-between gap-3 shadow-sm z-20 shrink-0">
                     <div class="flex items-center gap-4">
                         <button @click="closeReview" class="p-2 text-gray-400 hover:text-gray-700 transition-colors">
                             <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path></svg>
@@ -419,13 +419,13 @@ const submitReview = async (keputusan) => {
                 </div>
 
                 <!-- SPLIT SCREEN CONTENT -->
-                <div class="flex-1 flex overflow-hidden">
+                <div class="flex-1 flex flex-col lg:flex-row overflow-y-auto lg:overflow-hidden">
                     <!-- KOLOM TENGAH: VIEWER -->
                     <div class="flex-1 flex flex-col bg-[#F3F4F6]">
                         <!-- Viewer Area -->
-                        <div class="flex-1 p-8 overflow-y-auto flex items-start justify-center">
+                        <div class="flex-1 p-4 sm:p-8 overflow-y-auto flex items-start justify-center">
                             <div v-if="reviewData.berkas.length > 0" class="w-full h-full max-w-4xl flex justify-center">
-                                <iframe v-if="reviewData.berkas[activeFileIdx].format.toLowerCase() === 'pdf'" :src="reviewData.berkas[activeFileIdx].url_file" class="w-full h-full min-h-[75vh] border-0 rounded shadow-lg bg-white"></iframe>
+                                <iframe v-if="reviewData.berkas[activeFileIdx].format.toLowerCase() === 'pdf'" :src="reviewData.berkas[activeFileIdx].url_file" class="w-full h-full min-h-[55vh] lg:min-h-[75vh] border-0 rounded shadow-lg bg-white"></iframe>
                                 <img v-else :src="reviewData.berkas[activeFileIdx].url_file" class="max-w-full object-contain rounded shadow-lg bg-white" alt="Preview Dokumen">
                             </div>
                             <div v-else class="text-center text-gray-500 mt-20">
@@ -435,7 +435,7 @@ const submitReview = async (keputusan) => {
                     </div>
 
                     <!-- KOLOM KANAN: FORM CATATAN & KEPUTUSAN -->
-                    <div class="w-80 bg-white border-l border-gray-200 flex flex-col z-10 shadow-lg relative">
+                    <div class="w-full lg:w-80 bg-white border-t lg:border-t-0 lg:border-l border-gray-200 flex flex-col z-10 shadow-lg relative shrink-0">
                     <div class="p-6 border-b border-gray-100">
                         <h4 class="font-bold text-gray-900 text-lg">Catatan Review Guru</h4>
                         <p class="text-sm text-gray-500">Berikan Masukan untuk Siswa Magang</p>

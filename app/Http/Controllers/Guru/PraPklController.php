@@ -109,6 +109,7 @@ class PraPklController extends Controller
         });
 
         $kelasOptions = \App\Models\Siswa::select('kelas_siswa')
+            ->when($scopeJurusanId, fn ($q) => $q->where('id_jurusan', $scopeJurusanId))
             ->whereNotNull('kelas_siswa')
             ->where('kelas_siswa', '!=', '')
             ->distinct()
@@ -116,7 +117,8 @@ class PraPklController extends Controller
             ->pluck('kelas_siswa')
             ->values();
 
-        $angkatanOptions = \App\Models\Siswa::whereNotNull('created_at')
+        $angkatanOptions = \App\Models\Siswa::when($scopeJurusanId, fn ($q) => $q->where('id_jurusan', $scopeJurusanId))
+            ->whereNotNull('created_at')
             ->pluck('created_at')
             ->map(fn ($dt) => \Carbon\Carbon::parse($dt)->year)
             ->unique()

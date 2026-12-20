@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref } from "vue";
+import { computed, ref, watch } from "vue";
 import { Head, Link, router, usePage } from "@inertiajs/vue3";
 import logoSmk from "@/assets/images/biglogoSMK.png";
 import GuruIcon from "@/Components/Guru/GuruIcon.vue";
@@ -45,6 +45,13 @@ const flashMessage = computed(() => {
 });
 
 const flashDismissed = ref(false);
+watch(
+    () => page.props.flash,
+    () => {
+        flashDismissed.value = false;
+    },
+    { deep: true },
+);
 
 const hasRole = (roleName) =>
     Boolean(
@@ -373,7 +380,7 @@ const confirmLogout = () => {
 
                         <div
                             v-if="notifOpen"
-                            class="absolute right-0 mt-2 w-80 sm:w-96 rounded-[12px] bg-white border border-[#E0E7ED] shadow-lg overflow-hidden z-40"
+                            class="fixed left-4 right-4 top-[72px] sm:absolute sm:left-auto sm:right-0 sm:top-auto sm:mt-2 sm:w-96 rounded-[12px] bg-white border border-[#E0E7ED] shadow-lg overflow-hidden z-40"
                         >
                             <div
                                 class="px-4 py-3 border-b border-[#E0E7ED] flex items-center justify-between"

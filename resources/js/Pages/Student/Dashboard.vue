@@ -40,13 +40,13 @@ const mapEmbedUrl = computed(() => {
     <Head title="Dashboard" />
 
     <AuthenticatedLayout>
-        <div class="py-8 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto space-y-6">
+        <div class="py-2 sm:py-6 sm:px-2 lg:px-4 max-w-7xl mx-auto space-y-6">
             
             <!-- ============================================================= -->
             <!-- SECTION 1: HEADER SAMBUTAN SISWA                              -->
             <!-- ============================================================= -->
             <div
-                class="bg-white p-8 rounded-[20px] shadow-sm border border-gray-100 flex flex-col md:flex-row justify-between items-center gap-4"
+                class="bg-white p-5 sm:p-8 rounded-[20px] shadow-sm border border-gray-100 flex flex-col md:flex-row justify-between items-center gap-4"
             >
                 <div class="w-full md:w-auto">
                     <h1 class="text-3xl font-bold">

@@ -53,7 +53,7 @@ const navigateToShow = () => {
 
     <div
         v-else
-        class="overflow-hidden border border-gray-200 rounded-xl bg-white"
+        class="overflow-x-auto border border-gray-200 rounded-xl bg-white"
     >
         <table class="w-full text-left">
             <tbody class="divide-y divide-gray-100">

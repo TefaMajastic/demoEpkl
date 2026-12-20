@@ -217,9 +217,9 @@ const confirmSave = () => {
                     confirmSaveModal.value = false;
                 },
                 onSuccess: () => {
-                    toastMsg.value =
-                        page.props.flash?.success ||
-                        "Nilai rubrik Analisis Usaha, Laporan & Presentasi berhasil disimpan.";
+                    toastMsg.value = page.props.flash?.success
+                        ? ""
+                        : "Nilai rubrik Analisis Usaha, Laporan & Presentasi berhasil disimpan.";
                 },
                 onError: (errors) => {
                     validationError.value =

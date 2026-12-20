@@ -428,7 +428,7 @@ onUnmounted(() => {
                               : 'border-sky-200 bg-sky-50 text-sky-800'
                     "
                 >
-                    <div class="flex items-center justify-between gap-2">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
                         <span class="font-semibold">
                             <template v-if="gpsLoading">
                                 Mendeteksi koordinat GPS perangkat...
@@ -480,6 +480,7 @@ onUnmounted(() => {
                         ref="videoRef"
                         autoplay
                         playsinline
+                        muted
                         class="w-full h-full object-cover scale-x-[-1]"
                     ></video>
                     <img
@@ -495,7 +496,7 @@ onUnmounted(() => {
                     >
                         <div class="w-24 h-24 opacity-10">
                             <Icon
-                                name="info/camera"
+                                name="info/kamera"
                                 class="w-full h-full text-black"
                             />
                         </div>

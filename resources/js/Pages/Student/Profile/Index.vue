@@ -42,9 +42,9 @@ const tempatTanggalLahir = computed(
 <template>
     <Head title="Profil Siswa" />
 
-    <div class="min-h-screen p-4 sm:p-8">
+    <div class="min-h-screen sm:p-2 md:p-4">
         <div
-            v-if="flash_success"
+            v-if="flash_success && !$page.props.flash?.success"
             class="max-w-7xl mx-auto mb-6 rounded-2xl border border-emerald-200 bg-emerald-50 px-5 py-3.5 text-sm font-semibold text-emerald-800 shadow-sm"
         >
             {{ flash_success }}
@@ -73,50 +73,50 @@ const tempatTanggalLahir = computed(
         </div>
 
         <div
-            class="max-w-9xl mx-auto bg-white rounded-[25px] shadow-sm border border-gray-100 p-8 md:p-12 relative"
+            class="max-w-9xl mx-auto bg-white rounded-[25px] shadow-sm border border-gray-100 p-5 sm:p-8 md:p-12 relative"
         >
-            <div class="flex items-center gap-8 mb-8">
-                <img
-                    :src="foto_profil  || 'https://via.placeholder.com/150'"
-                    alt="Profile"
-                    class="w-28 h-28 rounded-full object-cover border-4 border-white shadow-sm"
-                />
-                <div>
-                    <h2 class="text-3xl font-bold text-black tracking-tight">
-                        {{ siswa.nama_lengkap || "Siswa" }}
-                    </h2>
-                    <p class="text-gray-400 font-medium text-lg">
-                        {{ siswa.kelas_siswa || "-" }}
-                    </p>
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-5 sm:gap-8 mb-8">
+                <div class="flex flex-col sm:flex-row items-center sm:items-center gap-4 sm:gap-8 text-center sm:text-left min-w-0">
+                    <img
+                        :src="foto_profil  || 'https://via.placeholder.com/150'"
+                        alt="Profile"
+                        class="w-24 h-24 sm:w-28 sm:h-28 rounded-full object-cover border-4 border-white shadow-sm shrink-0"
+                    />
+                    <div class="min-w-0">
+                        <h2 class="text-2xl sm:text-3xl font-bold text-black tracking-tight break-words">
+                            {{ siswa.nama_lengkap || "Siswa" }}
+                        </h2>
+                        <p class="text-gray-400 font-medium text-base sm:text-lg">
+                            {{ siswa.kelas_siswa || "-" }}
+                        </p>
+                    </div>
                 </div>
+
+                <Link
+                    :href="route('profile.edit')"
+                    class="self-center sm:self-start shrink-0 flex items-center gap-2 border border-gray-300 px-6 py-2 rounded-full text-sm font-bold text-gray-700 hover:bg-gray-50 transition-all"
+                >
+                    <svg
+                        xmlns="http://www.w3.org/2000/svg"
+                        class="h-4 w-4"
+                        fill="none"
+                        viewBox="0 0 24 24"
+                        stroke="currentColor"
+                    >
+                        <path
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            stroke-width="2"
+                            d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"
+                        />
+                    </svg>
+                    Edit
+                </Link>
             </div>
 
-            <hr class="border-gray-100 mb-10" />
+            <hr class="border-gray-100 mb-8 sm:mb-10" />
 
-            <div class="relative">
-                <div class="absolute right-0 top-0">
-                    <Link
-                        :href="route('profile.edit')"
-                        class="flex items-center gap-2 border border-gray-300 px-6 py-2 rounded-full text-sm font-bold text-gray-700 hover:bg-gray-50 transition-all"
-                    >
-                        <svg
-                            xmlns="http://www.w3.org/2000/svg"
-                            class="h-4 w-4"
-                            fill="none"
-                            viewBox="0 0 24 24"
-                            stroke="currentColor"
-                        >
-                            <path
-                                stroke-linecap="round"
-                                stroke-linejoin="round"
-                                stroke-width="2"
-                                d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"
-                            />
-                        </svg>
-                        Edit
-                    </Link>
-                </div>
-
+            <div>
                 <div
                     class="grid grid-cols-1 md:grid-cols-[auto_auto] gap-y-10 gap-x-12 justify-start"
                 >

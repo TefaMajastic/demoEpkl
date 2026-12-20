@@ -100,9 +100,9 @@ const confirmRatify = () => {
                 confirmRatifyOpen.value = false;
             },
             onSuccess: () => {
-                decisionToast.value =
-                    page.props.flash?.success ||
-                    "Keputusan kelulusan berhasil disimpan.";
+                decisionToast.value = page.props.flash?.success
+                    ? ""
+                    : "Keputusan kelulusan berhasil disimpan.";
             },
             onError: (errors) => {
                 decisionError.value =
@@ -263,7 +263,7 @@ const confirmRatify = () => {
                     </p>
                 </div>
 
-                <div class="grid grid-cols-3 gap-4">
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
                     <div>
                         <p class="text-[11px] text-[#607D8B]">Sikap (50%)</p>
                         <p class="text-[15px] font-semibold text-[#263238]">

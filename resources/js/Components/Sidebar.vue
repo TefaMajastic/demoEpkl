@@ -25,6 +25,11 @@ const openPenilaian = ref(true);
 const openJadwal = ref(false);
 const openProfile = ref(false);
 const isActive = (url) => page.url.startsWith(url);
+const closeMobile = () => emit("closeMobileMenu");
+const handleOpenPresensi = (mode) => {
+    emit("closeMobileMenu");
+    emit("openPresensi", mode);
+};
 </script>
 
 <template>
@@ -46,19 +51,29 @@ const isActive = (url) => page.url.startsWith(url);
                     </p>
                 </div>
             </div>
+            <button
+                type="button"
+                @click="closeMobile"
+                class="md:hidden p-2 rounded-lg text-gray-500 hover:bg-gray-100 hover:text-gray-700"
+                aria-label="Tutup menu"
+            >
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+            </button>
         </div>
 
         <div class="px-6 mb-4 space-y-2">
             <button
                 v-if="todayState() === 'can_checkin'"
-                @click="$emit('openPresensi', 'checkin')"
+                @click="handleOpenPresensi('checkin')"
                 class="w-full py-3 border-2 border-[#57C48D] text-[#57C48D] rounded-xl font-bold text-lg hover:bg-green-50 transition"
             >
                 Check In
             </button>
             <button
                 v-else-if="todayState() === 'can_checkout'"
-                @click="$emit('openPresensi', 'checkout')"
+                @click="handleOpenPresensi('checkout')"
                 class="w-full py-3 border-2 border-red-500 text-red-500 rounded-xl font-bold text-lg hover:bg-red-50 transition"
             >
                 Check Out
@@ -92,6 +107,7 @@ const isActive = (url) => page.url.startsWith(url);
                 <Link
                     v-if="presensiToday?.status_approval === 'rejected'"
                     href="/kehadiran"
+                    @click="closeMobile"
                     class="inline-block mt-1 text-[11px] font-semibold text-[#039BE5] underline"
                 >
                     Lihat &amp; Ajukan Ulang
@@ -104,6 +120,7 @@ const isActive = (url) => page.url.startsWith(url);
         <nav class="flex-1 px-4 space-y-1 overflow-y-auto custom-scrollbar">
             <Link
                 href="/dashboard"
+                @click="closeMobile"
                 :class="['sidebar-link', isActive('/dashboard') && 'active']"
             >
                 <Icon name="navigation/dashboard" class="w-5 h-5" />
@@ -112,6 +129,7 @@ const isActive = (url) => page.url.startsWith(url);
 
             <Link
                 href="/kehadiran"
+                @click="closeMobile"
                 :class="['sidebar-link', isActive('/kehadiran') && 'active']"
             >
                 <Icon name="navigation/kalender" class="w-5 h-5" />
@@ -139,6 +157,7 @@ const isActive = (url) => page.url.startsWith(url);
                 >
                     <Link
                         href="/penilaian/SinkronisasiCP"
+                        @click="closeMobile"
                         :class="[
                             'sub-link',
                             page.url === '/penilaian/SinkronisasiCP' &&
@@ -148,6 +167,7 @@ const isActive = (url) => page.url.startsWith(url);
                     >
                     <Link
                         href="/penilaian/SoftSkills"
+                        @click="closeMobile"
                         :class="[
                             'sub-link',
                             page.url === '/penilaian/SoftSkills' &&
@@ -157,6 +177,7 @@ const isActive = (url) => page.url.startsWith(url);
                     >
                     <Link
                         href="/penilaian/Keterampilan"
+                        @click="closeMobile"
                         :class="[
                             'sub-link',
                             page.url === '/penilaian/Keterampilan' &&
@@ -166,6 +187,7 @@ const isActive = (url) => page.url.startsWith(url);
                     >
                     <Link
                         href="/penilaian/KeterampilanBaru"
+                        @click="closeMobile"
                         :class="[
                             'sub-link',
                             page.url === '/penilaian/KeterampilanBaru' &&
@@ -175,6 +197,7 @@ const isActive = (url) => page.url.startsWith(url);
                     >
                     <Link
                         href="/penilaian/Laporan"
+                        @click="closeMobile"
                         :class="[
                             'sub-link',
                             page.url === '/penilaian/Laporan' && 'sub-active',
@@ -183,6 +206,7 @@ const isActive = (url) => page.url.startsWith(url);
                     >
                     <Link
                         href="/penilaian/akhir"
+                        @click="closeMobile"
                         :class="[
                             'sub-link',
                             page.url === '/penilaian/akhir' && 'sub-active',
@@ -194,6 +218,7 @@ const isActive = (url) => page.url.startsWith(url);
 
             <Link
                 href="/journal"
+                @click="closeMobile"
                 :class="['sidebar-link', isActive('/journal') && 'active']"
             >
                 <Icon name="navigation/jurnal" class="w-5 h-5" />
@@ -202,6 +227,7 @@ const isActive = (url) => page.url.startsWith(url);
 
             <Link
                 href="/bimbingan"
+                @click="closeMobile"
                 :class="['sidebar-link', isActive('/bimbingan') && 'active']"
             >
                 <Icon name="navigation/bimbinglaporan" class="w-5 h-5" />
@@ -229,6 +255,7 @@ const isActive = (url) => page.url.startsWith(url);
                 >
                     <Link
                         :href="route('jadwal.kegiatan')"
+                        @click="closeMobile"
                         :class="[
                             'sub-link',
                             page.url === '/jadwal/jadwal-kegiatan' &&
@@ -238,6 +265,7 @@ const isActive = (url) => page.url.startsWith(url);
                     >
                     <Link
                         :href="route('jadwal.pembekalan')"
+                        @click="closeMobile"
                         :class="[
                             'sub-link',
                             page.url === '/jadwal/jadwal-pembekalan' &&
@@ -269,6 +297,7 @@ const isActive = (url) => page.url.startsWith(url);
                 >
                     <Link
                         :href="route('profile.index')"
+                        @click="closeMobile"
                         :class="[
                             'sub-link',
                             page.url === '/profile' && 'sub-active',
@@ -277,6 +306,7 @@ const isActive = (url) => page.url.startsWith(url);
                     >
                     <Link
                         :href="route('profile.usaha.index')"
+                        @click="closeMobile"
                         :class="[
                             'sub-link',
                             page.url.startsWith('/profile/perusahaan') &&

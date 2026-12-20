@@ -38,6 +38,11 @@ const pembimbingNama = computed(
 const pembimbingJabatan = computed(
     () => props.pembimbing?.jabatan || "Pembimbing PKL",
 );
+const printPage = () => {
+    if (typeof window !== "undefined" && typeof window.print === "function") {
+        window.print();
+    }
+};
 const pembimbingInisial = computed(() => {
     const nama = (props.pembimbing?.nama || "").trim();
     return nama ? nama.charAt(0).toUpperCase() : "-";
@@ -71,7 +76,8 @@ const pembimbingInisial = computed(() => {
                     <!-- DUDI/GURU ONLY: tombol Edit & Simpan Data disembunyikan untuk Siswa (UC-NIL-03 bersifat Read-Only) -->
                     <button
                         type="button"
-                        class="flex items-center gap-2 px-8 py-3 bg-white border border-gray-200 rounded-lg text-gray-800 font-bold hover:bg-gray-50 transition shadow-sm"
+                        @click="printPage"
+                        class="flex items-center gap-2 px-6 sm:px-8 py-3 bg-white border border-gray-200 rounded-lg text-gray-800 font-bold hover:bg-gray-50 transition shadow-sm"
                     >
                         <Icon name="action/cetak" class="w-5 h-5" />
                         Cetak

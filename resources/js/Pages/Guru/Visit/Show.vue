@@ -23,7 +23,7 @@ const props = defineProps({
 
 const page = usePage();
 const showSavedToast = ref(
-    props.saved || Boolean(page.props.flash?.success),
+    props.saved && !page.props.flash?.success,
 );
 
 const visit = computed(() => {

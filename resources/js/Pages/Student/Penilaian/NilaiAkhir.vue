@@ -63,7 +63,7 @@ const triggerPrint = () => {
 <template>
     <Head title="Nilai Akhir" />
 
-    <div class="min-h-screen bg-[#f4f7f9] p-4 sm:p-8 font-sans">
+    <div class="min-h-screen bg-[#f4f7f9] sm:p-2 md:p-4 font-sans">
         <div class="max-w-7xl mx-auto">
             <!-- Header Atas & Tombol Aksi Sesuai Figma -->
             <div
@@ -159,7 +159,7 @@ const triggerPrint = () => {
                 </div>
 
                 <!-- Area Tabel Nilai -->
-                <div class="p-8">
+                <div class="p-4 sm:p-8">
                     <h3 class="font-bold text-black mb-6 text-base">
                         Daftar Nilai Akhir PKL
                     </h3>
