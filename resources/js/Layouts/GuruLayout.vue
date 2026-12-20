@@ -29,6 +29,10 @@ const props = defineProps({
         type: Boolean,
         default: false,
     },
+    wide: {
+        type: Boolean,
+        default: false,
+    },
 });
 
 const page = usePage();
@@ -469,7 +473,10 @@ const confirmLogout = () => {
             </header>
 
             <!-- Page Body -->
-            <main class="flex-1 p-4 sm:p-8 flex flex-col gap-[24px] max-w-[1280px] w-full">
+            <main
+                class="flex-1 p-4 sm:p-8 flex flex-col gap-[24px] w-full"
+                :class="wide ? 'max-w-[1620px]' : 'max-w-[1280px]'"
+            >
                 <!-- Global Inertia Flash -->
                 <GuruToast
                     v-if="flashMessage && !flashDismissed"

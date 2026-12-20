@@ -11,6 +11,7 @@ use App\Http\Controllers\Siswa\JurnalController;
 use App\Http\Controllers\Siswa\AbsensiController;
 use App\Http\Controllers\Guru\AbsensiController as GuruAbsensiController;
 use App\Http\Controllers\Guru\DashboardController as GuruDashboardController;
+use App\Http\Controllers\Guru\DemoResetController as GuruDemoResetController;
 use App\Http\Controllers\Guru\JurnalController as GuruJurnalController;
 use App\Http\Controllers\Guru\LaporanController as GuruLaporanController;
 use App\Http\Controllers\Guru\PenilaianController as GuruPenilaianController;
@@ -93,6 +94,8 @@ Route::middleware(['auth:sanctum'])->group(function () {
     Route::prefix('guru')->name('guru.')->middleware(['role:guru,kaprodi,admin'])->group(function () {
         Route::get('/dashboard', [GuruDashboardController::class, 'index'])
             ->name('dashboard');
+        Route::post('/demo-reset', [GuruDemoResetController::class, 'store'])
+            ->name('demo-reset.store');
 
         Route::get('/siswa', [GuruSiswaController::class, 'index'])
             ->name('siswa.index');

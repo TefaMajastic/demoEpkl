@@ -1,10 +1,11 @@
 <script setup>
-import { computed, ref } from "vue";
+import { computed, ref, watch } from "vue";
 import { Link, router } from "@inertiajs/vue3";
 import GuruLayout from "@/Layouts/GuruLayout.vue";
 import GuruIcon from "@/Components/Guru/GuruIcon.vue";
 import GuruBadge from "@/Components/Guru/GuruBadge.vue";
 import GuruInfoBanner from "@/Components/Guru/GuruInfoBanner.vue";
+import GuruModal from "@/Components/Guru/GuruModal.vue";
 import GuruPagination from "@/Components/Guru/GuruPagination.vue";
 import { guruPrototypeState } from "@/Data/guruMockData";
 
@@ -32,6 +33,10 @@ const props = defineProps({
     isAdmin: {
         type: Boolean,
         default: false,
+    },
+    demoReset: {
+        type: Object,
+        default: () => ({ enabled: false, todayLabel: null, students: [] }),
     },
 });
 
@@ -137,6 +142,115 @@ const pendingFollowUpCount = computed(
         computedStats.value.izinPending +
         computedStats.value.laporanUploaded,
 );
+
+const demoResetEnabled = computed(() => Boolean(props.demoReset?.enabled));
+const demoStudents = computed(() => props.demoReset?.students ?? []);
+const selectedResetPklId = ref(demoStudents.value[0]?.id_pkl ?? "");
+
+watch(demoStudents, (list) => {
+    if (!list.length) {
+        selectedResetPklId.value = "";
+        return;
+    }
+    const stillExists = list.some(
+        (s) => Number(s.id_pkl) === Number(selectedResetPklId.value),
+    );
+    if (!stillExists) {
+        selectedResetPklId.value = list[0].id_pkl;
+    }
+});
+
+const selectedResetStudent = computed(
+    () =>
+        demoStudents.value.find(
+            (s) => Number(s.id_pkl) === Number(selectedResetPklId.value),
+        ) ?? null,
+);
+
+const pendingResetAction = ref(null);
+const resettingDemo = ref(false);
+
+const resetModuleCards = computed(() => {
+    const s = selectedResetStudent.value;
+    if (!s) return [];
+    return [
+        {
+            module: "presensi_hari_ini",
+            title: "Reset Presensi Hari Ini",
+            desc: `Hapus check-in/out & izin tanggal ${props.demoReset?.todayLabel || "hari ini"} agar tombol Check In aktif lagi.`,
+            status: s.todayAbsensiLabel,
+            active: s.todayAbsensiExists,
+        },
+        {
+            module: "presensi_semua",
+            title: "Reset Semua Riwayat Presensi",
+            desc: "Hapus seluruh riwayat absensi & lampiran foto siswa ini.",
+            status: `${s.totalAbsensi} catatan`,
+            active: s.totalAbsensi > 0,
+        },
+        {
+            module: "jurnal_hari_ini",
+            title: "Reset Jurnal Hari Ini",
+            desc: "Hapus entri logbook jurnal tanggal hari ini agar bisa diinput ulang.",
+            status: s.todayJurnalExists ? "Sudah diisi hari ini" : "Belum diisi",
+            active: s.todayJurnalExists,
+        },
+        {
+            module: "visit_hari_ini",
+            title: "Reset Monitoring Visit Hari Ini",
+            desc: `Buka kunci input visit hari ini untuk ${s.perusahaan}.`,
+            status: s.todayVisitExists ? `${s.todayVisitCount} visit hari ini` : "Belum ada visit",
+            active: s.todayVisitExists,
+        },
+        {
+            module: "pengesahan_kelulusan",
+            title: "Reset Pengesahan Yudisium",
+            desc: "Buka kunci Lulus/Remedial Kaprodi (PDF & nilai rubrik tetap aman).",
+            status: s.isRatified ? s.ratifiedLabel : "Belum disahkan",
+            active: s.isRatified,
+        },
+        {
+            module: "laporan_dan_nilai",
+            title: "Reset PDF Laporan & Nilai Guru",
+            desc: "Hapus file PDF laporan aktif, 9 skor rubrik Guru, & status yudisium.",
+            status: `${s.hasPdf ? "PDF ada" : "Tanpa PDF"} • ${s.reportScoreCount}/9 skor`,
+            active: s.hasPdf || s.reportScoreCount > 0 || s.isRatified,
+        },
+        {
+            module: "sinkronisasi_cp",
+            title: "Reset Sinkronisasi CP",
+            desc: "Kosongkan 4 uraian teks pekerjaan DU/DI milik siswa.",
+            status: `${s.cpFilledCount}/4 terisi`,
+            active: s.cpFilledCount > 0,
+        },
+    ];
+});
+
+const openResetConfirm = (action) => {
+    if (!selectedResetStudent.value || resettingDemo.value) return;
+    pendingResetAction.value = action;
+};
+
+const executeDemoReset = () => {
+    if (!selectedResetStudent.value || !pendingResetAction.value) return;
+    router.post(
+        "/guru/demo-reset",
+        {
+            id_pkl: selectedResetStudent.value.id_pkl,
+            module: pendingResetAction.value.module,
+        },
+        {
+            preserveScroll: true,
+            onStart: () => {
+                resettingDemo.value = true;
+            },
+            onFinish: () => {
+                resettingDemo.value = false;
+                pendingResetAction.value = null;
+            },
+        },
+    );
+};
 </script>
 
 <template>
@@ -145,7 +259,16 @@ const pendingFollowUpCount = computed(
         description="Ringkasan bimbingan, aktivitas, dan pekerjaan Anda hari ini."
         breadcrumb="Dashboard"
         active-nav="dashboard"
+        :wide="demoResetEnabled"
     >
+        <div
+            :class="
+                demoResetEnabled
+                    ? 'grid grid-cols-1 xl:grid-cols-[1fr_340px] gap-6 items-start'
+                    : 'flex flex-col gap-[24px]'
+            "
+        >
+            <div class="flex flex-col gap-[24px] min-w-0">
         <!-- Hero Selamat Datang -->
         <section
             class="rounded-[12px] bg-[#E1F5FE] p-5 sm:p-[26px] flex flex-col lg:flex-row lg:items-center justify-between gap-6"
@@ -355,5 +478,144 @@ const pendingFollowUpCount = computed(
             ditindaklanjuti. Prioritaskan pengajuan izin untuk memastikan rekap
             presensi tetap akurat.
         </GuruInfoBanner>
+            </div>
+
+            <!-- Kolom Kanan Khusus Mode Demo / Presentasi -->
+            <aside
+                v-if="demoResetEnabled"
+                class="rounded-[12px] bg-white border border-[#E0E7ED] p-5 flex flex-col gap-4 xl:sticky xl:top-[104px]"
+            >
+                <div class="flex items-start justify-between gap-2">
+                    <div>
+                        <span
+                            class="inline-flex items-center px-2 py-0.5 rounded-[5px] bg-amber-50 border border-amber-200 text-[10px] font-semibold uppercase tracking-wide text-amber-800"
+                        >
+                            Mode Presentasi
+                        </span>
+                        <h2 class="text-[15px] font-semibold text-[#263238] mt-1.5">
+                            Reset Data Uji Coba
+                        </h2>
+                        <p class="text-[11px] text-[#607D8B] mt-0.5 leading-snug">
+                            Reset spesifik per siswa &amp; fitur agar demo bisa diulang tanpa error. Data Pra-PKL diabaikan.
+                        </p>
+                    </div>
+                    <div class="p-2 rounded-[8px] bg-[#E1F5FE] text-[#0277BD] shrink-0">
+                        <GuruIcon name="refresh" :size="18" />
+                    </div>
+                </div>
+
+                <div v-if="demoStudents.length === 0" class="rounded-[8px] bg-[#F5F8FA] p-4 text-[11px] text-[#607D8B]">
+                    Belum ada siswa PKL aktif dalam cakupan akun ini.
+                </div>
+
+                <template v-else>
+                    <div class="flex flex-col gap-1.5">
+                        <label
+                            for="demo-reset-student"
+                            class="text-[11px] font-semibold text-[#263238]"
+                        >
+                            Pilih Siswa Target
+                        </label>
+                        <select
+                            id="demo-reset-student"
+                            v-model="selectedResetPklId"
+                            class="w-full rounded-[8px] border border-[#E0E7ED] bg-white px-3 py-2 text-[12px] font-medium text-[#263238] focus:ring-[#039BE5] focus:border-[#039BE5]"
+                        >
+                            <option
+                                v-for="student in demoStudents"
+                                :key="student.id_pkl"
+                                :value="student.id_pkl"
+                            >
+                                {{ student.nama }} ({{ student.username }}) — {{ student.perusahaan }}
+                            </option>
+                        </select>
+                        <p
+                            v-if="selectedResetStudent"
+                            class="text-[10px] text-[#607D8B] leading-snug"
+                        >
+                            {{ selectedResetStudent.kelas }} • {{ selectedResetStudent.perusahaan }}
+                        </p>
+                    </div>
+
+                    <div class="flex flex-col gap-2.5">
+                        <div
+                            v-for="action in resetModuleCards"
+                            :key="action.module"
+                            class="rounded-[9px] border border-[#E0E7ED] bg-[#F8FBFD] p-3 flex flex-col gap-2"
+                        >
+                            <div class="flex items-start justify-between gap-2">
+                                <p class="text-[12px] font-semibold text-[#263238] leading-tight">
+                                    {{ action.title }}
+                                </p>
+                                <span
+                                    class="px-2 py-0.5 rounded-[5px] text-[10px] font-medium shrink-0"
+                                    :class="
+                                        action.active
+                                            ? 'bg-[#E1F5FE] text-[#0277BD]'
+                                            : 'bg-gray-100 text-[#607D8B]'
+                                    "
+                                >
+                                    {{ action.status }}
+                                </span>
+                            </div>
+                            <p class="text-[10px] text-[#607D8B] leading-snug">
+                                {{ action.desc }}
+                            </p>
+                            <button
+                                type="button"
+                                :disabled="!action.active || resettingDemo"
+                                @click="openResetConfirm(action)"
+                                class="w-full py-1.5 px-3 rounded-[7px] text-[11px] font-semibold transition border"
+                                :class="
+                                    action.active
+                                        ? 'bg-white border-amber-300 text-amber-800 hover:bg-amber-50'
+                                        : 'bg-gray-50 border-[#E0E7ED] text-[#90A4AE] cursor-not-allowed'
+                                "
+                            >
+                                Reset Bagian Ini
+                            </button>
+                        </div>
+                    </div>
+                </template>
+            </aside>
+        </div>
+
+        <GuruModal
+            :show="Boolean(pendingResetAction)"
+            title="Konfirmasi Reset Data Demo"
+            :subtitle="selectedResetStudent ? `${selectedResetStudent.nama} • ${selectedResetStudent.perusahaan}` : ''"
+            max-width-class="max-w-md"
+            @close="pendingResetAction = null"
+        >
+            <div class="flex flex-col gap-2 text-[13px] text-[#263238]">
+                <p>
+                    Anda akan menjalankan
+                    <span class="font-semibold">{{ pendingResetAction?.title }}</span>
+                    untuk siswa
+                    <span class="font-semibold">{{ selectedResetStudent?.nama }}</span>.
+                </p>
+                <p class="text-[12px] text-[#607D8B]">
+                    {{ pendingResetAction?.desc }} Data Pra-PKL dan penempatan siswa tetap dipertahankan.
+                </p>
+            </div>
+
+            <template #footer>
+                <button
+                    type="button"
+                    @click="pendingResetAction = null"
+                    class="px-4 py-2 rounded-[7px] border border-[#E0E7ED] bg-white text-[12px] font-medium text-[#0277BD] hover:bg-[#F5F8FA] transition"
+                >
+                    Batal
+                </button>
+                <button
+                    type="button"
+                    :disabled="resettingDemo"
+                    @click="executeDemoReset"
+                    class="px-4 py-2 rounded-[7px] bg-amber-600 text-white text-[12px] font-medium hover:bg-amber-700 transition disabled:opacity-60"
+                >
+                    {{ resettingDemo ? "Mereset..." : "Ya, Reset Sekarang" }}
+                </button>
+            </template>
+        </GuruModal>
     </GuruLayout>
 </template>
