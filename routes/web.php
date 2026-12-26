@@ -34,6 +34,8 @@ use App\Http\Controllers\Admin\AdminMasterDataController;
 use App\Http\Controllers\Admin\AdminPenempatanController;
 use App\Http\Controllers\Admin\AdminPengalihanController;
 use App\Http\Controllers\Admin\AdminProfilController;
+use App\Http\Controllers\Dudi\DudiPortalController;
+use App\Http\Controllers\Dudi\MagicLinkAuthController;
 use App\Http\Controllers\PklController;
 use Illuminate\Foundation\Http\Middleware\VerifyCsrfToken;
 
@@ -44,6 +46,12 @@ use Illuminate\Foundation\Http\Middleware\VerifyCsrfToken;
 */
 
 Route::redirect('/', '/dashboard'); // sementara untuk web demo
+
+// Akses Cepat Portal DUDI via Magic Link WA + PIN 6 Digit (Guest/Publik dengan Token Hash)
+Route::get('/dudi/masuk/{token}', [MagicLinkAuthController::class, 'show'])
+    ->name('dudi.magic.show');
+Route::post('/dudi/masuk/{token}', [MagicLinkAuthController::class, 'authenticate'])
+    ->name('dudi.magic.auth');
 
 // Route::get('/', function () {
 //     if (Auth::check()){
@@ -255,6 +263,29 @@ Route::middleware(['auth:sanctum'])->group(function () {
             ->name('bulk-upload.commit');
         Route::get('/bulk-upload/accounts-csv', [AdminBulkUploadController::class, 'downloadCreatedAccounts'])
             ->name('bulk-upload.accounts-csv');
+    });
+
+    // 3D. Portal DUDI Minimalis Routes (terlindungi ketat role:pembimbing_dudi)
+    Route::prefix('dudi')->name('dudi.')->middleware(['role:pembimbing_dudi'])->group(function () {
+        Route::redirect('/', '/dudi/dashboard')->name('index');
+        Route::get('/dashboard', [DudiPortalController::class, 'dashboard'])->name('dashboard');
+        Route::post('/jadwal/{id}/konfirmasi', [DudiPortalController::class, 'confirmSchedule'])->name('jadwal.konfirmasi');
+        Route::post('/gps/konfirmasi', [DudiPortalController::class, 'confirmGps'])->name('gps.konfirmasi');
+
+        Route::get('/jurnal', [DudiPortalController::class, 'jurnal'])->name('jurnal.index');
+        Route::post('/jurnal/paraf-massal', [DudiPortalController::class, 'parafBatch'])->name('jurnal.paraf-batch');
+        Route::post('/jurnal/{id}/paraf', [DudiPortalController::class, 'parafJurnal'])->name('jurnal.paraf');
+        Route::post('/jurnal/{id}/revisi', [DudiPortalController::class, 'revisiJurnal'])->name('jurnal.revisi');
+
+        Route::get('/penilaian', [DudiPortalController::class, 'penilaian'])->name('penilaian.index');
+        Route::get('/penilaian/{id}', [DudiPortalController::class, 'editPenilaian'])->name('penilaian.edit');
+        Route::post('/penilaian/{id}', [DudiPortalController::class, 'storePenilaian'])->name('penilaian.store');
+
+        Route::get('/presensi', [DudiPortalController::class, 'presensi'])->name('presensi.index');
+        Route::post('/presensi/{id}/anomali', [DudiPortalController::class, 'recordAnomaly'])->name('presensi.anomali');
+
+        Route::get('/profil', [DudiPortalController::class, 'profil'])->name('profil.index');
+        Route::patch('/profil', [DudiPortalController::class, 'updateProfil'])->name('profil.update');
     });
 
     // 4. Modul E-PKL Utama (Siswa) - Terlindungi ketat oleh EnsurePklReady

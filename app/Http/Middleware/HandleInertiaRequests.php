@@ -38,11 +38,12 @@ class HandleInertiaRequests extends Middleware
     {
         $user = $request->user();
         if ($user) {
-            $user->loadMissing(['roles', 'guru.jurusan', 'siswa.jurusan']);
+            $user->loadMissing(['roles', 'guru.jurusan', 'siswa.jurusan', 'pembimbingPerusahaan.perusahaan']);
         }
 
         $isPortalGuru = $user && ($user->hasRole('guru') || $user->hasRole('kaprodi'));
         $isPortalAdmin = $user && $user->hasRole('admin');
+        $isPortalDudi = $user && $user->hasRole('pembimbing_dudi');
 
         return [
             ...parent::share($request),
@@ -60,6 +61,9 @@ class HandleInertiaRequests extends Middleware
                 : null,
             'adminNavAlerts' => fn () => $isPortalAdmin
                 ? app(AdminActivityLogger::class)->buildNavAlerts()
+                : null,
+            'dudiNavBadges' => fn () => $isPortalDudi
+                ? app(\App\Services\Dudi\DudiPortalService::class)->buildNavBadges($user)
                 : null,
             'flash' => [
                 'success' => fn () => $request->session()->get('success'),
