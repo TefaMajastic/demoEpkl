@@ -126,7 +126,13 @@ const submit = () => {
                 <div class="grid grid-cols-3 gap-3">
                     <div>
                         <label class="block text-[12px] font-semibold text-[#263238] mb-1">Kode</label>
-                        <input v-model="form.kode_jurusan" type="text" placeholder="RPL" class="w-full h-10 px-3 rounded-[8px] border border-[#CFD8DC] uppercase" />
+                        <input
+                            :value="form.kode_jurusan"
+                            @input="form.kode_jurusan = $event.target.value.toUpperCase().replace(/[^A-Z0-9-]/g, '')"
+                            type="text"
+                            placeholder="RPL"
+                            class="w-full h-10 px-3 rounded-[8px] border border-[#CFD8DC] uppercase"
+                        />
                     </div>
                     <div class="col-span-2">
                         <label class="block text-[12px] font-semibold text-[#263238] mb-1">Nama Jurusan / Konsentrasi</label>

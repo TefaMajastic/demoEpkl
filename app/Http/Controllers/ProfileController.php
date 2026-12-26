@@ -7,6 +7,7 @@ use App\Models\PengajuanPerusahaan;
 use App\Models\Siswa;
 use App\Models\User;
 use App\Services\AbsensiService;
+use App\Support\InputSanitizer;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -179,14 +180,14 @@ class ProfileController extends Controller
             $rules['jenis_kelamin'] = ['nullable', 'in:Laki-laki,Perempuan'];
         }
         if ($editableBiodata['agama_siswa']) {
-            $rules['agama_siswa'] = ['nullable', 'string', 'max:50'];
+            $rules['agama_siswa'] = ['nullable', 'in:Islam,Kristen,Katolik,Hindu,Buddha,Konghucu,Kepercayaan,Lainnya'];
         }
 
         $validated = $request->validate($rules, $messages);
 
         $updatePayload = [
-            'nomor_telepon_siswa' => trim($validated['nomor_telepon_siswa']),
-            'alamat_siswa' => trim($validated['alamat_siswa']),
+            'nomor_telepon_siswa' => InputSanitizer::cleanPhone($validated['nomor_telepon_siswa']) ?? '',
+            'alamat_siswa' => InputSanitizer::cleanWhitespace($validated['alamat_siswa']),
         ];
 
         if ($editableBiodata['tempat_lahir_siswa'] && $this->isFilled($validated['tempat_lahir_siswa'] ?? null)) {

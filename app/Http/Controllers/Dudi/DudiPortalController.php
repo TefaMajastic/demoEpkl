@@ -10,6 +10,7 @@ use App\Models\Pkl;
 use App\Services\Dudi\DudiGradingService;
 use App\Services\Dudi\DudiPortalService;
 use App\Services\Storage\S3UrlResolver;
+use App\Support\InputSanitizer;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -232,6 +233,8 @@ class DudiPortalController extends Controller
             'jam_pulang' => ['nullable', 'date_format:H:i'],
         ]);
 
+        InputSanitizer::assertValidWorkHours($validated['jam_masuk'] ?? null, $validated['jam_pulang'] ?? null);
+
         $this->portalService->confirmStudentSchedule(
             $mentor,
             $pkl,
@@ -288,21 +291,26 @@ class DudiPortalController extends Controller
     {
         $mentor = $this->requireMentor();
 
+        $request->merge([
+            'nomor_telepon' => InputSanitizer::cleanPhone($request->input('nomor_telepon', '')),
+        ]);
+
         $validated = $request->validate([
             'nama_pembimbing' => ['required', 'string', 'min:2', 'max:100'],
             'jabatan' => ['required', 'string', 'min:2', 'max:100'],
-            'nomor_telepon' => ['nullable', 'string', 'max:30'],
+            'nomor_telepon' => ['nullable', 'string', 'max:30', 'regex:/^[0-9+\-\s()]+$/'],
             'pin' => ['nullable', 'digits:6', 'confirmed'],
             'signature' => ['nullable', 'string'],
         ], [
+            'nomor_telepon.regex' => 'Format nomor telepon hanya boleh berisi angka, spasi, +, -, atau tanda kurung.',
             'pin.digits' => 'PIN baru harus berupa tepat 6 angka.',
             'pin.confirmed' => 'Konfirmasi PIN baru tidak cocok.',
         ]);
 
         $update = [
-            'nama_pembimbing' => trim($validated['nama_pembimbing']),
-            'jabatan' => trim($validated['jabatan']),
-            'nomor_telepon' => trim((string) ($validated['nomor_telepon'] ?? '')) ?: null,
+            'nama_pembimbing' => InputSanitizer::cleanWhitespace($validated['nama_pembimbing']),
+            'jabatan' => InputSanitizer::cleanWhitespace($validated['jabatan']),
+            'nomor_telepon' => InputSanitizer::cleanPhone($validated['nomor_telepon'] ?? null),
         ];
 
         if (! empty($validated['pin'])) {

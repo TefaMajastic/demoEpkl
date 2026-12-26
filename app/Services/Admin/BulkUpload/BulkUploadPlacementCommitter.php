@@ -12,6 +12,7 @@ use App\Models\PraPkl;
 use App\Models\Role;
 use App\Models\Siswa;
 use App\Models\User;
+use App\Support\InputSanitizer;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
@@ -332,7 +333,7 @@ class BulkUploadPlacementCommitter
 
     private function cleanTeacherDisplayName(string $name): string
     {
-        return preg_replace('/\s+/', ' ', trim($name)) ?? trim($name);
+        return InputSanitizer::cleanWhitespace($name);
     }
 
     /**

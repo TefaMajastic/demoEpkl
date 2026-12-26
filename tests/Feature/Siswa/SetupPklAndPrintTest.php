@@ -243,5 +243,20 @@ class SetupPklAndPrintTest extends TestCase
                 'longitude' => 106.800000,
             ])
             ->assertSessionHasErrors('koordinat');
+
+        // Koordinat [0, 0] & jam pulang lebih awal dari jam masuk wajib ditolak
+        Perusahaan::where('id_perusahaan', $ctx['company']->id_perusahaan)->update(['latitude' => null, 'longitude' => null]);
+        $this->actingAs($ctx['userSiswa'])
+            ->post('/setup-pkl/koordinat', ['latitude' => 0, 'longitude' => 0])
+            ->assertSessionHasErrors('latitude');
+
+        $ctx['pkl']->update(['jadwal_kerja_set_at' => null]);
+        $this->actingAs($ctx['userSiswa'])
+            ->post('/setup-pkl/jadwal-kerja', [
+                'hari_kerja' => [1, 2, 3, 4, 5],
+                'jam_masuk' => '08:00',
+                'jam_pulang' => '05:00',
+            ])
+            ->assertSessionHasErrors('jam_pulang');
     }
 }

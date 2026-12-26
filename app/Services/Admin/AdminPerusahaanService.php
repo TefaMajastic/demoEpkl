@@ -10,8 +10,10 @@ use App\Models\Pkl;
 use App\Models\User;
 use App\Services\AbsensiService;
 use App\Services\Dudi\DudiAccessService;
+use App\Support\InputSanitizer;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
+use Illuminate\Validation\ValidationException;
 
 /**
  * Menyusun data daftar perusahaan mitra, sebaran siswa Top 5, kelengkapan data bulk,
@@ -129,21 +131,31 @@ class AdminPerusahaanService
      */
     public function store(array $data, ?User $admin): Perusahaan
     {
+        $cleanName = InputSanitizer::cleanWhitespace($data['nama_perusahaan']);
+        $targetKey = InputSanitizer::normalizeMasterKey($cleanName);
+        foreach (Perusahaan::query()->get(['nama_perusahaan']) as $existing) {
+            if (InputSanitizer::normalizeMasterKey($existing->nama_perusahaan) === $targetKey) {
+                throw ValidationException::withMessages([
+                    'nama_perusahaan' => "Perusahaan '{$existing->nama_perusahaan}' sudah terdaftar di data master.",
+                ]);
+            }
+        }
+
         $hasCoords = isset($data['latitude'], $data['longitude'])
             && $data['latitude'] !== null && $data['latitude'] !== ''
             && $data['longitude'] !== null && $data['longitude'] !== '';
 
         $perusahaan = Perusahaan::create([
-            'nama_perusahaan' => trim((string) $data['nama_perusahaan']),
-            'alamat_perusahaan' => trim((string) ($data['alamat_perusahaan'] ?? '')) ?: null,
-            'kota' => trim((string) ($data['kota'] ?? '')) ?: null,
-            'kode_pos' => trim((string) ($data['kode_pos'] ?? '')) ?: null,
-            'nomor_telepon' => trim((string) ($data['nomor_telepon'] ?? '')) ?: null,
-            'email' => trim((string) ($data['email'] ?? '')) ?: null,
-            'website' => trim((string) ($data['website'] ?? '')) ?: null,
-            'bidang_usaha' => trim((string) ($data['bidang_usaha'] ?? '')) ?: 'Industri Mitra PKL',
-            'nama_pimpinan_perusahaan' => trim((string) ($data['nama_pimpinan_perusahaan'] ?? '')) ?: null,
-            'jabatan_pimpinan' => trim((string) ($data['jabatan_pimpinan'] ?? '')) ?: null,
+            'nama_perusahaan' => $cleanName,
+            'alamat_perusahaan' => InputSanitizer::cleanWhitespace($data['alamat_perusahaan'] ?? '') ?: null,
+            'kota' => InputSanitizer::cleanWhitespace($data['kota'] ?? '') ?: null,
+            'kode_pos' => InputSanitizer::cleanWhitespace($data['kode_pos'] ?? '') ?: null,
+            'nomor_telepon' => InputSanitizer::cleanPhone($data['nomor_telepon'] ?? ''),
+            'email' => InputSanitizer::cleanWhitespace($data['email'] ?? '') ?: null,
+            'website' => InputSanitizer::cleanWhitespace($data['website'] ?? '') ?: null,
+            'bidang_usaha' => InputSanitizer::cleanWhitespace($data['bidang_usaha'] ?? '') ?: 'Industri Mitra PKL',
+            'nama_pimpinan_perusahaan' => InputSanitizer::cleanWhitespace($data['nama_pimpinan_perusahaan'] ?? '') ?: null,
+            'jabatan_pimpinan' => InputSanitizer::cleanWhitespace($data['jabatan_pimpinan'] ?? '') ?: null,
             'kuota_maksimal' => isset($data['kuota_maksimal']) && $data['kuota_maksimal'] !== '' ? (int) $data['kuota_maksimal'] : null,
             'radius_absensi' => isset($data['radius_absensi']) && $data['radius_absensi'] !== '' ? (int) $data['radius_absensi'] : 100,
             'latitude' => $hasCoords ? (float) $data['latitude'] : null,
@@ -168,16 +180,16 @@ class AdminPerusahaanService
     public function update(Perusahaan $perusahaan, array $data, ?User $admin): Perusahaan
     {
         $payload = [
-            'nama_perusahaan' => trim((string) $data['nama_perusahaan']),
-            'alamat_perusahaan' => trim((string) ($data['alamat_perusahaan'] ?? '')) ?: null,
-            'kota' => trim((string) ($data['kota'] ?? '')) ?: null,
-            'kode_pos' => trim((string) ($data['kode_pos'] ?? '')) ?: null,
-            'nomor_telepon' => trim((string) ($data['nomor_telepon'] ?? '')) ?: null,
-            'email' => trim((string) ($data['email'] ?? '')) ?: null,
-            'website' => trim((string) ($data['website'] ?? '')) ?: null,
-            'bidang_usaha' => trim((string) ($data['bidang_usaha'] ?? '')) ?: 'Industri Mitra PKL',
-            'nama_pimpinan_perusahaan' => trim((string) ($data['nama_pimpinan_perusahaan'] ?? '')) ?: null,
-            'jabatan_pimpinan' => trim((string) ($data['jabatan_pimpinan'] ?? '')) ?: null,
+            'nama_perusahaan' => InputSanitizer::cleanWhitespace($data['nama_perusahaan']),
+            'alamat_perusahaan' => InputSanitizer::cleanWhitespace($data['alamat_perusahaan'] ?? '') ?: null,
+            'kota' => InputSanitizer::cleanWhitespace($data['kota'] ?? '') ?: null,
+            'kode_pos' => InputSanitizer::cleanWhitespace($data['kode_pos'] ?? '') ?: null,
+            'nomor_telepon' => InputSanitizer::cleanPhone($data['nomor_telepon'] ?? ''),
+            'email' => InputSanitizer::cleanWhitespace($data['email'] ?? '') ?: null,
+            'website' => InputSanitizer::cleanWhitespace($data['website'] ?? '') ?: null,
+            'bidang_usaha' => InputSanitizer::cleanWhitespace($data['bidang_usaha'] ?? '') ?: 'Industri Mitra PKL',
+            'nama_pimpinan_perusahaan' => InputSanitizer::cleanWhitespace($data['nama_pimpinan_perusahaan'] ?? '') ?: null,
+            'jabatan_pimpinan' => InputSanitizer::cleanWhitespace($data['jabatan_pimpinan'] ?? '') ?: null,
             'kuota_maksimal' => isset($data['kuota_maksimal']) && $data['kuota_maksimal'] !== '' ? (int) $data['kuota_maksimal'] : null,
             'radius_absensi' => isset($data['radius_absensi']) && $data['radius_absensi'] !== '' ? (int) $data['radius_absensi'] : 100,
         ];

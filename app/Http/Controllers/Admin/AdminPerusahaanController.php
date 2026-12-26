@@ -8,6 +8,7 @@ use App\Models\Perusahaan;
 use App\Services\Admin\AdminActivityLogger;
 use App\Services\Admin\AdminPerusahaanService;
 use App\Services\Dudi\DudiAccessService;
+use App\Support\InputSanitizer;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -155,12 +156,16 @@ class AdminPerusahaanController extends Controller
      */
     private function validateCompanyPayload(Request $request): array
     {
-        return $request->validate([
+        $request->merge([
+            'nomor_telepon' => InputSanitizer::cleanPhone($request->input('nomor_telepon', '')),
+        ]);
+
+        $validated = $request->validate([
             'nama_perusahaan' => ['required', 'string', 'max:150'],
             'alamat_perusahaan' => ['nullable', 'string', 'max:500'],
             'kota' => ['nullable', 'string', 'max:100'],
             'kode_pos' => ['nullable', 'string', 'max:20'],
-            'nomor_telepon' => ['nullable', 'string', 'max:30'],
+            'nomor_telepon' => ['nullable', 'string', 'max:30', 'regex:/^[0-9+\-\s()]+$/'],
             'email' => ['nullable', 'email', 'max:150'],
             'website' => ['nullable', 'string', 'max:150'],
             'bidang_usaha' => ['nullable', 'string', 'max:100'],
@@ -172,8 +177,13 @@ class AdminPerusahaanController extends Controller
             'longitude' => ['nullable', 'numeric', 'between:-180,180'],
         ], [
             'nama_perusahaan.required' => 'Nama perusahaan wajib diisi.',
+            'nomor_telepon.regex' => 'Format nomor telepon hanya boleh berisi angka, spasi, +, -, atau tanda kurung.',
             'email.email' => 'Format email perusahaan tidak valid.',
             'radius_absensi.min' => 'Radius geofencing minimal 20 meter.',
         ]);
+
+        InputSanitizer::assertNonZeroCoordinates($validated['latitude'] ?? null, $validated['longitude'] ?? null);
+
+        return $validated;
     }
 }

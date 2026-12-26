@@ -4,6 +4,8 @@ import { router } from "@inertiajs/vue3";
 import GuruIcon from "@/Components/Guru/GuruIcon.vue";
 import GuruModal from "@/Components/Guru/GuruModal.vue";
 import GuruPagination from "@/Components/Guru/GuruPagination.vue";
+import KelasJurusanFields from "@/Components/Portal/KelasJurusanFields.vue";
+import { digitsOnly } from "@/Utils/inputSanitizers";
 
 const props = defineProps({
     accounts: { type: Array, default: () => [] },
@@ -337,24 +339,36 @@ const submitSiswa = () => {
                 <div v-if="errorMsg" class="rounded-[8px] border border-[#FECACA] bg-[#FEF2F2] px-3 py-2 text-[12px] text-[#B91C1C]">{{ errorMsg }}</div>
                 <div class="grid grid-cols-2 gap-3">
                     <div>
-                        <label class="block text-[12px] font-semibold text-[#263238] mb-1">NIS</label>
-                        <input v-model="siswaForm.nis" type="text" placeholder="102421999" class="w-full h-10 px-3 rounded-[8px] border border-[#CFD8DC]" />
+                        <label class="block text-[12px] font-semibold text-[#263238] mb-1">NIS *</label>
+                        <input
+                            :value="siswaForm.nis"
+                            @input="siswaForm.nis = digitsOnly($event.target.value, 20)"
+                            type="text"
+                            inputmode="numeric"
+                            placeholder="102421999"
+                            class="w-full h-10 px-3 rounded-[8px] border border-[#CFD8DC]"
+                        />
                     </div>
                     <div>
-                        <label class="block text-[12px] font-semibold text-[#263238] mb-1">Kelas</label>
-                        <input v-model="siswaForm.kelas_siswa" type="text" placeholder="XII RPL 1" class="w-full h-10 px-3 rounded-[8px] border border-[#CFD8DC]" />
+                        <label class="block text-[12px] font-semibold text-[#263238] mb-1">Username (Opsional)</label>
+                        <input
+                            v-model="siswaForm.username"
+                            type="text"
+                            placeholder="Otomatis mengikuti NIS"
+                            class="w-full h-10 px-3 rounded-[8px] border border-[#CFD8DC]"
+                        />
                     </div>
                 </div>
                 <div>
-                    <label class="block text-[12px] font-semibold text-[#263238] mb-1">Nama Lengkap Siswa</label>
+                    <label class="block text-[12px] font-semibold text-[#263238] mb-1">Nama Lengkap Siswa *</label>
                     <input v-model="siswaForm.nama_lengkap" type="text" class="w-full h-10 px-3 rounded-[8px] border border-[#CFD8DC]" />
                 </div>
-                <div>
-                    <label class="block text-[12px] font-semibold text-[#263238] mb-1">Jurusan</label>
-                    <select v-model="siswaForm.id_jurusan" class="w-full h-10 px-3 rounded-[8px] border border-[#CFD8DC] bg-white">
-                        <option v-for="j in jurusans" :key="j.id_jurusan" :value="j.id_jurusan">{{ j.kode_jurusan }} — {{ j.nama_jurusan }}</option>
-                    </select>
-                </div>
+                <KelasJurusanFields
+                    v-model:kelas="siswaForm.kelas_siswa"
+                    v-model:jurusan-id="siswaForm.id_jurusan"
+                    :jurusans="jurusans"
+                    :show-jurusan-select="true"
+                />
                 <div class="pt-2 border-t border-[#EEF2F5]">
                     <p class="text-[11px] font-semibold text-[#607D8B] mb-2">Penempatan PKL Langsung (Opsional — kosongkan jika lewat Pra-PKL)</p>
                     <div class="grid grid-cols-2 gap-3">

@@ -3,6 +3,7 @@ import { computed, ref } from "vue";
 import { Link, router } from "@inertiajs/vue3";
 import GuruLayout from "@/Layouts/GuruLayout.vue";
 import DudiAccessLinkCard from "@/Components/Dudi/DudiAccessLinkCard.vue";
+import { isWorkHoursOrderValid } from "@/Utils/inputSanitizers";
 import GuruAvatar from "@/Components/Guru/GuruAvatar.vue";
 import GuruBadge from "@/Components/Guru/GuruBadge.vue";
 import GuruModal from "@/Components/Guru/GuruModal.vue";
@@ -25,6 +26,7 @@ const scheduleDays = ref([1, 2, 3, 4, 5]);
 const scheduleJamMasuk = ref("");
 const scheduleJamPulang = ref("");
 const savingSchedule = ref(false);
+const scheduleError = ref("");
 
 const dayChoices = [
     { id: 1, short: "Sen" },
@@ -40,6 +42,7 @@ const openScheduleModal = () => {
     scheduleDays.value = [...(student.value.workDays || [1, 2, 3, 4, 5])];
     scheduleJamMasuk.value = student.value.jamMasukJadwal || "";
     scheduleJamPulang.value = student.value.jamPulangJadwal || "";
+    scheduleError.value = "";
     scheduleModalOpen.value = true;
 };
 
@@ -53,6 +56,11 @@ const toggleScheduleDay = (id) => {
 };
 
 const saveStudentSchedule = () => {
+    scheduleError.value = "";
+    if (!isWorkHoursOrderValid(scheduleJamMasuk.value, scheduleJamPulang.value)) {
+        scheduleError.value = "Jam pulang harus lebih akhir daripada jam masuk.";
+        return;
+    }
     router.patch(
         `/guru/siswa/${student.value.id}/jadwal-kerja`,
         {
@@ -65,6 +73,9 @@ const saveStudentSchedule = () => {
             onStart: () => { savingSchedule.value = true; },
             onFinish: () => { savingSchedule.value = false; },
             onSuccess: () => { scheduleModalOpen.value = false; },
+            onError: (errors) => {
+                scheduleError.value = Object.values(errors)[0] || "Gagal memperbarui jadwal.";
+            },
         },
     );
 };
@@ -384,6 +395,9 @@ const openEmptyNotice = (title) => {
             @close="scheduleModalOpen = false"
         >
             <div class="flex flex-col gap-3 text-[12px]">
+                <div v-if="scheduleError" class="rounded-[8px] border border-[#FECACA] bg-[#FEF2F2] px-3 py-2 text-[#B91C1C]">
+                    {{ scheduleError }}
+                </div>
                 <div class="grid grid-cols-7 gap-1.5">
                     <button
                         v-for="d in dayChoices"

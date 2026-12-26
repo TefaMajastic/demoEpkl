@@ -8,6 +8,7 @@ use App\Models\Perusahaan;
 use App\Models\Pkl;
 use App\Services\Dudi\DudiAccessService;
 use App\Services\GuruBimbinganService;
+use App\Support\InputSanitizer;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -108,6 +109,8 @@ class KoordinatController extends Controller
             'jam_masuk' => ['nullable', 'date_format:H:i'],
             'jam_pulang' => ['nullable', 'date_format:H:i'],
         ]);
+
+        InputSanitizer::assertValidWorkHours($validated['jam_masuk'] ?? null, $validated['jam_pulang'] ?? null);
 
         $days = array_values(array_unique(array_map('intval', $validated['hari_kerja'])));
         sort($days);

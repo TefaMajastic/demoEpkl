@@ -1,11 +1,13 @@
 <script setup>
-import { reactive, ref, watch } from "vue";
+import { computed, reactive, ref, watch } from "vue";
 import { router } from "@inertiajs/vue3";
 import GuruModal from "@/Components/Guru/GuruModal.vue";
+import { normalizeMasterKey, parseLatLngPaste } from "@/Utils/inputSanitizers";
 
 const props = defineProps({
     show: Boolean,
     company: { type: Object, default: null },
+    existingCompanies: { type: Array, default: () => [] },
 });
 
 const emit = defineEmits(["close"]);
@@ -74,8 +76,33 @@ watch(
     { immediate: true },
 );
 
+const duplicateWarning = computed(() => {
+    if (props.company) return "";
+    const key = normalizeMasterKey(form.nama_perusahaan);
+    if (!key) return "";
+    const hit = (props.existingCompanies || []).find(
+        (c) => normalizeMasterKey(c.nama_perusahaan) === key,
+    );
+    return hit ? `Perusahaan '${hit.nama_perusahaan}' sudah terdaftar di sistem.` : "";
+});
+
+const onLatitudeInput = (event) => {
+    const raw = event.target.value;
+    const parsed = parseLatLngPaste(raw);
+    if (parsed) {
+        form.latitude = parsed.lat;
+        form.longitude = parsed.lng;
+        return;
+    }
+    form.latitude = raw;
+};
+
 const submit = () => {
     errorMsg.value = "";
+    if (duplicateWarning.value) {
+        errorMsg.value = duplicateWarning.value;
+        return;
+    }
     const url = props.company
         ? `/admin/perusahaan/${props.company.id_perusahaan}`
         : "/admin/perusahaan";
@@ -119,6 +146,9 @@ const submit = () => {
                 <div>
                     <label class="block text-[12px] font-semibold text-[#263238] mb-1">Nama Perusahaan *</label>
                     <input v-model="form.nama_perusahaan" type="text" placeholder="PT. Mitra Teknologi" class="w-full h-10 px-3 rounded-[8px] border border-[#CFD8DC]" />
+                    <p v-if="duplicateWarning" class="mt-1 text-[11px] font-semibold text-[#B45309]">
+                        ⚠ {{ duplicateWarning }}
+                    </p>
                 </div>
                 <div>
                     <label class="block text-[12px] font-semibold text-[#263238] mb-1">Bidang Usaha</label>
@@ -173,10 +203,10 @@ const submit = () => {
                     Override Darurat Koordinat GPS (Opsional)
                 </p>
                 <p class="text-[11px] text-[#607D8B] -mt-1">
-                    Normalnya titik GPS diajukan siswa di lokasi dan dikonfirmasi Guru Pembimbing. Isi manual hanya jika perlu koreksi darurat.
+                    Normalnya titik GPS diajukan siswa di lokasi dan dikonfirmasi Guru Pembimbing. Bisa tempel langsung koordinat Maps (mis. "-6.8364, 108.2278") di kotak Latitude.
                 </p>
                 <div class="grid grid-cols-2 gap-3">
-                    <input v-model="form.latitude" type="text" placeholder="Latitude (mis. -6.8364)" class="w-full h-9 px-3 rounded-[7px] border border-[#CFD8DC] bg-white text-[12px]" />
+                    <input :value="form.latitude" @input="onLatitudeInput" type="text" placeholder="Latitude / tempel lat, lng" class="w-full h-9 px-3 rounded-[7px] border border-[#CFD8DC] bg-white text-[12px]" />
                     <input v-model="form.longitude" type="text" placeholder="Longitude (mis. 108.2278)" class="w-full h-9 px-3 rounded-[7px] border border-[#CFD8DC] bg-white text-[12px]" />
                 </div>
             </div>

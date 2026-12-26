@@ -5,6 +5,7 @@ import DudiLayout from "@/Layouts/DudiLayout.vue";
 import GuruBadge from "@/Components/Guru/GuruBadge.vue";
 import GuruIcon from "@/Components/Guru/GuruIcon.vue";
 import GuruModal from "@/Components/Guru/GuruModal.vue";
+import { isWorkHoursOrderValid } from "@/Utils/inputSanitizers";
 
 defineProps({
     mentor: { type: Object, required: true },
@@ -19,6 +20,7 @@ const editScheduleTarget = ref(null);
 const scheduleDays = ref([1, 2, 3, 4, 5]);
 const scheduleJamMasuk = ref("");
 const scheduleJamPulang = ref("");
+const scheduleError = ref("");
 
 const dayChoices = [
     { id: 1, short: "Sen" },
@@ -47,6 +49,7 @@ const openEditSchedule = (item) => {
     scheduleDays.value = [...(item.work_days || [1, 2, 3, 4, 5])];
     scheduleJamMasuk.value = item.jam_masuk || "";
     scheduleJamPulang.value = item.jam_pulang || "";
+    scheduleError.value = "";
 };
 
 const toggleDay = (id) => {
@@ -60,6 +63,11 @@ const toggleDay = (id) => {
 
 const saveEditedSchedule = () => {
     if (!editScheduleTarget.value) return;
+    scheduleError.value = "";
+    if (!isWorkHoursOrderValid(scheduleJamMasuk.value, scheduleJamPulang.value)) {
+        scheduleError.value = "Jam pulang harus lebih akhir daripada jam masuk.";
+        return;
+    }
     router.post(
         `/dudi/jadwal/${editScheduleTarget.value.id_pkl}/konfirmasi`,
         {
@@ -72,6 +80,9 @@ const saveEditedSchedule = () => {
             onStart: () => { processing.value = true; },
             onFinish: () => { processing.value = false; },
             onSuccess: () => { editScheduleTarget.value = null; },
+            onError: (errors) => {
+                scheduleError.value = Object.values(errors)[0] || "Gagal menyimpan jadwal kerja.";
+            },
         },
     );
 };
@@ -248,6 +259,9 @@ const decideGps = (keputusan) => {
             @close="editScheduleTarget = null"
         >
             <div class="flex flex-col gap-3 text-[12px]">
+                <div v-if="scheduleError" class="rounded-[8px] border border-[#FECACA] bg-[#FEF2F2] px-3 py-2 text-[#B91C1C]">
+                    {{ scheduleError }}
+                </div>
                 <div class="grid grid-cols-7 gap-1.5">
                     <button
                         v-for="d in dayChoices"

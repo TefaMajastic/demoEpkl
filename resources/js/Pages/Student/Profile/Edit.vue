@@ -128,6 +128,16 @@ const kelasJurusan = computed(() => {
     return parts.length > 0 ? parts.join(" • ") : "-";
 });
 
+const agamaOptions = [
+    "Islam",
+    "Kristen",
+    "Katolik",
+    "Hindu",
+    "Buddha",
+    "Konghucu",
+    "Kepercayaan",
+];
+
 const hasUnlockedBiodata = computed(() =>
     !props.locked_biodata.tempat_lahir_siswa
     || !props.locked_biodata.tanggal_lahir_siswa
@@ -144,8 +154,22 @@ const readonlyFields = computed(() => [
     { label: "Bidang Usaha", value: props.bidang_usaha || "-", uppercase: true },
 ]);
 
+const confirmLockModal = ref(false);
+
 const submit = () => {
     clientPhotoError.value = "";
+    const fillingLockableBiodata =
+        (!props.locked_biodata.tempat_lahir_siswa && String(form.tempat_lahir_siswa || "").trim() !== "")
+        || (!props.locked_biodata.tanggal_lahir_siswa && String(form.tanggal_lahir_siswa || "").trim() !== "")
+        || (!props.locked_biodata.jenis_kelamin && String(form.jenis_kelamin || "").trim() !== "")
+        || (!props.locked_biodata.agama_siswa && String(form.agama_siswa || "").trim() !== "");
+
+    if (fillingLockableBiodata && !confirmLockModal.value) {
+        confirmLockModal.value = true;
+        return;
+    }
+
+    confirmLockModal.value = false;
     form.post(route("profile.update"), {
         forceFormData: true,
         preserveScroll: true,
@@ -411,15 +435,15 @@ const submit = () => {
                                 Isi sekali • dikunci setelah disimpan
                             </span>
                         </label>
-                        <input
+                        <select
                             v-if="!locked_biodata.agama_siswa"
                             id="agama_siswa"
                             v-model="form.agama_siswa"
-                            type="text"
-                            maxlength="50"
-                            placeholder="Contoh: Islam"
                             class="w-full rounded-xl border border-gray-300 bg-white px-4 py-2.5 text-sm font-semibold text-black focus:border-[#039BE5] focus:ring-2 focus:ring-[#039BE5]/20 focus:outline-none transition"
-                        />
+                        >
+                            <option value="">-- Pilih Agama --</option>
+                            <option v-for="ag in agamaOptions" :key="ag" :value="ag">{{ ag }}</option>
+                        </select>
                         <input
                             v-else
                             type="text"
@@ -474,6 +498,23 @@ const submit = () => {
                             :message="form.errors.alamat_siswa"
                         />
                     </div>
+                </div>
+            </div>
+
+            <div
+                v-if="confirmLockModal"
+                class="mt-6 rounded-2xl border border-amber-300 bg-amber-50 p-4 text-xs text-amber-900 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+            >
+                <p>
+                    <strong>Konfirmasi Biodata 1× Isi:</strong> Isian Tempat/Tanggal Lahir, Jenis Kelamin, atau Agama yang baru Anda lengkapi akan <strong>dikunci otomatis</strong> setelah disimpan. Pastikan ejaan sudah benar.
+                </p>
+                <div class="flex gap-2 shrink-0">
+                    <button type="button" @click="confirmLockModal = false" class="px-4 py-2 rounded-xl border border-amber-300 bg-white font-bold text-gray-700">
+                        Periksa Lagi
+                    </button>
+                    <button type="submit" :disabled="form.processing" class="px-4 py-2 rounded-xl bg-[#039BE5] text-white font-bold">
+                        Ya, Simpan Sekarang
+                    </button>
                 </div>
             </div>
 

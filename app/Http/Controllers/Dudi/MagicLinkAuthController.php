@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Dudi;
 
 use App\Http\Controllers\Controller;
 use App\Services\Dudi\DudiAccessService;
+use App\Support\InputSanitizer;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -70,24 +71,29 @@ class MagicLinkAuthController extends Controller
         }
 
         if (! $mentor->hasPin()) {
+            $request->merge([
+                'nomor_telepon' => InputSanitizer::cleanPhone($request->input('nomor_telepon', '')),
+            ]);
+
             // Aktivasi pertama kali: simpan identitas mentor & PIN 6 digit pribadi
             $validated = $request->validate([
                 'nama_pembimbing' => ['required', 'string', 'min:2', 'max:100'],
                 'jabatan' => ['required', 'string', 'min:2', 'max:100'],
-                'nomor_telepon' => ['nullable', 'string', 'max:30'],
+                'nomor_telepon' => ['nullable', 'string', 'max:30', 'regex:/^[0-9+\-\s()]+$/'],
                 'pin' => ['required', 'digits:6', 'confirmed'],
             ], [
                 'nama_pembimbing.required' => 'Nama lengkap pembimbing wajib diisi.',
                 'jabatan.required' => 'Jabatan pembimbing wajib diisi.',
+                'nomor_telepon.regex' => 'Format nomor telepon hanya boleh berisi angka, spasi, +, -, atau tanda kurung.',
                 'pin.required' => 'PIN pribadi 6 digit wajib dibuat.',
                 'pin.digits' => 'PIN harus berupa tepat 6 angka.',
                 'pin.confirmed' => 'Konfirmasi PIN 6 digit tidak cocok.',
             ]);
 
             $mentor->update([
-                'nama_pembimbing' => trim($validated['nama_pembimbing']),
-                'jabatan' => trim($validated['jabatan']),
-                'nomor_telepon' => trim((string) ($validated['nomor_telepon'] ?? '')) ?: $mentor->nomor_telepon,
+                'nama_pembimbing' => InputSanitizer::cleanWhitespace($validated['nama_pembimbing']),
+                'jabatan' => InputSanitizer::cleanWhitespace($validated['jabatan']),
+                'nomor_telepon' => InputSanitizer::cleanPhone($validated['nomor_telepon'] ?? null) ?? $mentor->nomor_telepon,
                 'pin_hash' => Hash::make($validated['pin']),
                 'last_accessed_at' => now(),
                 'last_accessed_ip' => $request->ip(),

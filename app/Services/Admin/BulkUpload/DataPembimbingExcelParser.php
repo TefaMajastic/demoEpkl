@@ -2,6 +2,7 @@
 
 namespace App\Services\Admin\BulkUpload;
 
+use App\Support\InputSanitizer;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Validation\ValidationException;
 use PhpOffice\PhpSpreadsheet\Cell\Coordinate;
@@ -100,9 +101,9 @@ class DataPembimbingExcelParser
                 'perusahaan' => $groupState['perusahaan'],
                 'alamat' => $groupState['alamat'],
                 'kota' => $groupState['kota'],
-                'nis' => $this->sanitizeTextOrError($rawNis),
+                'nis' => $this->sanitizeNisRaw($rawNis),
                 'nama_siswa' => $this->sanitizeTextOrError($rawNamaSiswa),
-                'kelas' => $this->normalizeKelasTypo($this->sanitizeTextOrError($rawKelas)),
+                'kelas' => InputSanitizer::normalizeKelas($this->sanitizeTextOrError($rawKelas)),
                 'jumlah_anak' => $groupState['jumlah_anak'],
                 'pembimbing' => $groupState['pembimbing'],
             ];
@@ -291,9 +292,7 @@ class DataPembimbingExcelParser
 
     private function cleanText(mixed $val): string
     {
-        $str = (string) ($val ?? '');
-        $str = preg_replace('/[\x{00A0}\x{200B}-\x{200D}\x{FEFF}\s]+/u', ' ', $str) ?? $str;
-        $str = trim($str);
+        $str = InputSanitizer::cleanWhitespace($val);
         if (preg_match('/^\d+\.0+$/', $str)) {
             $str = (string) (int) (float) $str;
         }
@@ -301,16 +300,14 @@ class DataPembimbingExcelParser
         return $str;
     }
 
-    /**
-     * Merapikan typo umum kelas dari Excel sekolah (mis. 'Xll RPL 3' dengan huruf 'l' kecil -> 'XII RPL 3').
-     */
-    private function normalizeKelasTypo(string $kelas): string
+    private function sanitizeNisRaw(mixed $val): string
     {
-        if ($kelas === '') {
-            return '';
+        $str = $this->sanitizeTextOrError($val);
+        if ($str === '' || InputSanitizer::isScientificNotation($str)) {
+            return $str;
         }
 
-        return preg_replace('/^xll(?=\s|$)/i', 'XII', $kelas) ?? $kelas;
+        return InputSanitizer::cleanNis($str);
     }
 
     private function cleanNumberText(mixed $val): string

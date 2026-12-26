@@ -49,6 +49,8 @@ const editForm = reactive({
     kelas: "",
     jumlah_anak: "",
     pembimbing: "",
+    company_suggestion: null,
+    guru_suggestion: null,
 });
 
 const summary = computed(() => {
@@ -162,8 +164,31 @@ const openEditRow = (row) => {
         kelas: row.kelas || "",
         jumlah_anak: row.jumlah_anak || "1",
         pembimbing: row.pembimbing || "",
+        company_suggestion: row.company_suggestion || null,
+        guru_suggestion: row.guru_suggestion || null,
     });
     editModalOpen.value = true;
+};
+
+const applyRowSuggestion = async ({ row, field, value }) => {
+    const updatedRows = previewRows.value.map((r) =>
+        r.row_index === row.row_index ? { ...r, [field]: value } : r,
+    );
+    savingEditRow.value = true;
+    try {
+        const { data } = await axios.post("/admin/bulk-upload/validate-rows", {
+            mode: previewMode.value,
+            rows: updatedRows,
+        });
+        previewRows.value = data.rows || updatedRows;
+    } catch (err) {
+        feedback.value = {
+            type: "error",
+            text: extractErrorMessage(err, "Gagal menerapkan saran nama master."),
+        };
+    } finally {
+        savingEditRow.value = false;
+    }
 };
 
 const saveEditedRow = async () => {
@@ -271,6 +296,7 @@ const commitValidRows = async () => {
             :can-download-accounts="canDownloadAccounts"
             @commit="commitValidRows"
             @edit-row="openEditRow"
+            @apply-suggestion="applyRowSuggestion"
         />
     </AdminLayout>
 

@@ -37,15 +37,29 @@ const sikapAvg = computed(() => calcAvg(sikapRows));
 const teknisAvg = computed(() => calcAvg(teknisRows));
 const ketBaruAvg = computed(() => calcAvg(ketBaruRows));
 
+const isScoreOutOfRange = (val) => {
+    if (val === "" || val === null || val === undefined) return false;
+    const n = Number(val);
+    return Number.isNaN(n) || !Number.isInteger(n) || n < 0 || n > 100;
+};
+
 const submit = () => {
     errorMsg.value = "";
-    const allItems = [...sikapRows, ...teknisRows, ...ketBaruRows]
-        .filter((r) => r.nilai !== "" && r.nilai !== null)
-        .map((r) => ({
-            id_indikator: r.id_indikator,
-            nilai: Math.max(0, Math.min(100, Math.round(Number(r.nilai)))),
-            catatan: r.catatan || null,
-        }));
+    const filled = [...sikapRows, ...teknisRows, ...ketBaruRows].filter(
+        (r) => r.nilai !== "" && r.nilai !== null && r.nilai !== undefined,
+    );
+
+    const invalidRow = filled.find((r) => isScoreOutOfRange(r.nilai));
+    if (invalidRow) {
+        errorMsg.value = `Nilai untuk "${invalidRow.nama_indikator}" (${invalidRow.nilai}) tidak valid. Masukkan bilangan bulat antara 0 sampai 100.`;
+        return;
+    }
+
+    const allItems = filled.map((r) => ({
+        id_indikator: r.id_indikator,
+        nilai: Number(r.nilai),
+        catatan: r.catatan || null,
+    }));
 
     if (allItems.length === 0) {
         errorMsg.value = "Isi minimal satu nilai angka (0–100) sebelum menyimpan.";
@@ -120,7 +134,8 @@ const submit = () => {
                         max="100"
                         :disabled="summary.is_locked"
                         placeholder="0 - 100"
-                        class="w-28 h-10 px-3 text-center font-bold rounded-[8px] border border-[#CFD8DC] text-[14px] disabled:bg-[#F1F5F9]"
+                        class="w-28 h-10 px-3 text-center font-bold rounded-[8px] border text-[14px] disabled:bg-[#F1F5F9]"
+                        :class="isScoreOutOfRange(row.nilai) ? 'border-[#C62828] bg-[#FEF2F2] text-[#B91C1C]' : 'border-[#CFD8DC]'"
                     />
                 </div>
             </div>
@@ -147,7 +162,8 @@ const submit = () => {
                         max="100"
                         :disabled="summary.is_locked"
                         placeholder="0 - 100"
-                        class="w-28 h-10 px-3 text-center font-bold rounded-[8px] border border-[#CFD8DC] text-[14px] disabled:bg-[#F1F5F9]"
+                        class="w-28 h-10 px-3 text-center font-bold rounded-[8px] border text-[14px] disabled:bg-[#F1F5F9]"
+                        :class="isScoreOutOfRange(row.nilai) ? 'border-[#C62828] bg-[#FEF2F2] text-[#B91C1C]' : 'border-[#CFD8DC]'"
                     />
                 </div>
             </div>
@@ -174,7 +190,8 @@ const submit = () => {
                         max="100"
                         :disabled="summary.is_locked"
                         placeholder="0 - 100"
-                        class="w-28 h-10 px-3 text-center font-bold rounded-[8px] border border-[#CFD8DC] text-[14px] disabled:bg-[#F1F5F9]"
+                        class="w-28 h-10 px-3 text-center font-bold rounded-[8px] border text-[14px] disabled:bg-[#F1F5F9]"
+                        :class="isScoreOutOfRange(row.nilai) ? 'border-[#C62828] bg-[#FEF2F2] text-[#B91C1C]' : 'border-[#CFD8DC]'"
                     />
                 </div>
                 <div>

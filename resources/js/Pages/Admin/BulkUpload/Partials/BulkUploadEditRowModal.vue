@@ -1,6 +1,9 @@
 <script setup>
+import { computed, ref } from "vue";
 import GuruModal from "@/Components/Guru/GuruModal.vue";
 import PortalInput from "@/Components/Portal/PortalInput.vue";
+import KelasJurusanFields from "@/Components/Portal/KelasJurusanFields.vue";
+import { normalizeMasterKey } from "@/Utils/inputSanitizers";
 
 const props = defineProps({
     show: {
@@ -13,7 +16,7 @@ const props = defineProps({
     },
     masterOptions: {
         type: Object,
-        default: () => ({ companies: [], teachers: [] }),
+        default: () => ({ companies: [], teachers: [], jurusans: [] }),
     },
     saving: {
         type: Boolean,
@@ -22,15 +25,28 @@ const props = defineProps({
 });
 
 const emit = defineEmits(["close", "save"]);
+const editJurusanId = ref(null);
+
+const matchedMasterCompany = computed(() => {
+    const key = normalizeMasterKey(props.form.perusahaan);
+    if (!key) return null;
+    return (props.masterOptions?.companies || []).find(
+        (c) => normalizeMasterKey(c.nama) === key,
+    ) || null;
+});
+
+const matchedMasterTeacher = computed(() => {
+    const key = normalizeMasterKey(props.form.pembimbing);
+    if (!key) return null;
+    return (props.masterOptions?.teachers || []).find(
+        (t) => normalizeMasterKey(t) === key,
+    ) || null;
+});
 
 const applyMatchedCompanyDetails = () => {
-    const target = (props.form.perusahaan || "").trim().toLowerCase();
-    const matched = (props.masterOptions?.companies || []).find(
-        (c) => c.nama.trim().toLowerCase() === target,
-    );
-    if (matched) {
-        if (!props.form.alamat && matched.alamat) props.form.alamat = matched.alamat;
-        if (!props.form.kota && matched.kota) props.form.kota = matched.kota;
+    if (matchedMasterCompany.value) {
+        if (!props.form.alamat && matchedMasterCompany.value.alamat) props.form.alamat = matchedMasterCompany.value.alamat;
+        if (!props.form.kota && matchedMasterCompany.value.kota) props.form.kota = matchedMasterCompany.value.kota;
     }
 };
 </script>
@@ -47,39 +63,94 @@ const applyMatchedCompanyDetails = () => {
             <PortalInput v-model="form.no_perusahaan" label="No Perusahaan" />
             <PortalInput v-model="form.jumlah_anak" label="Jumlah Anak" />
 
-            <PortalInput
-                v-model="form.perusahaan"
-                label="Nama Perusahaan *"
-                list="master-company-list"
-                placeholder="Ketik atau pilih nama perusahaan..."
-                class="sm:col-span-2"
-                @change="applyMatchedCompanyDetails"
-            >
-                <datalist id="master-company-list">
-                    <option
-                        v-for="comp in masterOptions.companies"
-                        :key="comp.nama"
-                        :value="comp.nama"
-                    />
-                </datalist>
-            </PortalInput>
+            <div class="sm:col-span-2 flex flex-col gap-1">
+                <PortalInput
+                    v-model="form.perusahaan"
+                    label="Nama Perusahaan *"
+                    list="master-company-list"
+                    placeholder="Ketik atau pilih nama perusahaan..."
+                    @change="applyMatchedCompanyDetails"
+                >
+                    <datalist id="master-company-list">
+                        <option
+                            v-for="comp in masterOptions.companies"
+                            :key="comp.nama"
+                            :value="comp.nama"
+                        />
+                    </datalist>
+                </PortalInput>
+                <div class="flex flex-wrap items-center gap-2 text-[11px]">
+                    <span
+                        v-if="form.perusahaan && matchedMasterCompany"
+                        class="text-[#166534] font-semibold"
+                    >
+                        ✓ Cocok dengan Master Perusahaan
+                    </span>
+                    <span
+                        v-else-if="form.perusahaan"
+                        class="text-[#B45309] font-medium"
+                    >
+                        • Akan membuat data perusahaan baru
+                    </span>
+                    <button
+                        v-if="form.company_suggestion?.match"
+                        type="button"
+                        @click="form.perusahaan = form.company_suggestion.match; applyMatchedCompanyDetails()"
+                        class="px-2 py-0.5 rounded bg-[#FEF3C7] text-[#92400E] hover:bg-[#FDE68A] font-semibold"
+                    >
+                        Pakai "{{ form.company_suggestion.match }}"?
+                    </button>
+                </div>
+            </div>
 
             <PortalInput v-model="form.alamat" label="Alamat Perusahaan" />
             <PortalInput v-model="form.kota" label="Kota" />
             <PortalInput v-model="form.nis" label="NIS Siswa *" />
             <PortalInput v-model="form.nama_siswa" label="Nama Siswa *" />
-            <PortalInput v-model="form.kelas" label="Kelas (mis. XII RPL 1) *" />
 
-            <PortalInput
-                v-model="form.pembimbing"
-                label="Guru Pembimbing Sekolah *"
-                list="master-teacher-list"
-                placeholder="Ketik atau pilih nama guru..."
-            >
-                <datalist id="master-teacher-list">
-                    <option v-for="t in masterOptions.teachers" :key="t" :value="t" />
-                </datalist>
-            </PortalInput>
+            <div class="sm:col-span-2">
+                <KelasJurusanFields
+                    v-model:kelas="form.kelas"
+                    v-model:jurusan-id="editJurusanId"
+                    :jurusans="masterOptions.jurusans || []"
+                    :show-jurusan-select="true"
+                />
+            </div>
+
+            <div class="sm:col-span-2 flex flex-col gap-1">
+                <PortalInput
+                    v-model="form.pembimbing"
+                    label="Guru Pembimbing Sekolah *"
+                    list="master-teacher-list"
+                    placeholder="Ketik atau pilih nama guru..."
+                >
+                    <datalist id="master-teacher-list">
+                        <option v-for="t in masterOptions.teachers" :key="t" :value="t" />
+                    </datalist>
+                </PortalInput>
+                <div class="flex flex-wrap items-center gap-2 text-[11px]">
+                    <span
+                        v-if="form.pembimbing && matchedMasterTeacher"
+                        class="text-[#166534] font-semibold"
+                    >
+                        ✓ Cocok dengan Master Guru
+                    </span>
+                    <span
+                        v-else-if="form.pembimbing"
+                        class="text-[#B45309] font-medium"
+                    >
+                        • Akan membuat akun guru baru
+                    </span>
+                    <button
+                        v-if="form.guru_suggestion?.match"
+                        type="button"
+                        @click="form.pembimbing = form.guru_suggestion.match"
+                        class="px-2 py-0.5 rounded bg-[#FEF3C7] text-[#92400E] hover:bg-[#FDE68A] font-semibold"
+                    >
+                        Pakai "{{ form.guru_suggestion.match }}"?
+                    </button>
+                </div>
+            </div>
         </div>
 
         <template #footer>

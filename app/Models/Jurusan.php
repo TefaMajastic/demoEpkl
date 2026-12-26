@@ -34,7 +34,8 @@ class Jurusan extends Model
     }
 
     /**
-     * Mencocokkan kode atau nama jurusan (mis. 'RPL' / 'Rekayasa Perangkat Lunak') ke record tabel jurusan.
+     * Mencocokkan kode atau nama jurusan (mis. 'RPL', 'XII RPL 1', 'Rekayasa Perangkat Lunak')
+     * secara dinamis terhadap seluruh record tabel jurusan lalu fallback ke alias kurikulum.
      */
     public static function resolveByNameOrCode(?string $input): ?self
     {
@@ -43,7 +44,33 @@ class Jurusan extends Model
             return null;
         }
 
-        $normalized = strtolower($raw);
+        $normalized = mb_strtolower($raw);
+
+        $exact = self::whereRaw('LOWER(kode_jurusan) = ?', [$normalized])
+            ->orWhereRaw('LOWER(nama_jurusan) = ?', [$normalized])
+            ->first();
+        if ($exact) {
+            return $exact;
+        }
+
+        // Cocokkan dinamis terhadap seluruh jurusan di DB (urut dari kode terpanjang agar menghindari benturan substring).
+        $allJurusan = self::query()->get(['id_jurusan', 'kode_jurusan', 'nama_jurusan', 'bidang_keahlian', 'program_keahlian'])
+            ->sortByDesc(fn (self $j) => mb_strlen((string) $j->kode_jurusan))
+            ->values();
+
+        foreach ($allJurusan as $jurusan) {
+            $kodePattern = preg_quote((string) $jurusan->kode_jurusan, '/');
+            if ($kodePattern !== '' && preg_match('/(?:^|[^a-z0-9])' . $kodePattern . '(?:$|[^a-z0-9])/i', $raw) === 1) {
+                return $jurusan;
+            }
+        }
+
+        foreach ($allJurusan as $jurusan) {
+            $nama = mb_strtolower(trim((string) $jurusan->nama_jurusan));
+            if ($nama !== '' && str_contains($normalized, $nama)) {
+                return $jurusan;
+            }
+        }
 
         $aliasMap = [
             'rpl' => 'RPL',
@@ -60,16 +87,15 @@ class Jurusan extends Model
         ];
 
         foreach ($aliasMap as $needle => $kode) {
-            if ($normalized === $needle || str_contains($normalized, $needle)) {
-                $found = self::where('kode_jurusan', $kode)->first();
+            $needlePattern = preg_quote($needle, '/');
+            if ($normalized === $needle || preg_match('/(?:^|[^a-z0-9])' . $needlePattern . '(?:$|[^a-z0-9])/i', $normalized) === 1) {
+                $found = $allJurusan->first(fn (self $j) => strcasecmp((string) $j->kode_jurusan, $kode) === 0);
                 if ($found) {
                     return $found;
                 }
             }
         }
 
-        return self::whereRaw('LOWER(kode_jurusan) = ?', [$normalized])
-            ->orWhereRaw('LOWER(nama_jurusan) = ?', [$normalized])
-            ->first();
+        return null;
     }
 }

@@ -350,6 +350,7 @@ const pagedCompanies = computed(() => {
         <PerusahaanFormModal
             :show="formModalOpen"
             :company="editingCompany"
+            :existing-companies="companies"
             @close="formModalOpen = false"
         />
     </AdminLayout>

@@ -2,12 +2,16 @@
 
 namespace App\Services\Admin\BulkUpload;
 
+use App\Models\Jurusan;
 use App\Models\PeriodePkl;
 use PhpOffice\PhpSpreadsheet\Cell\Coordinate;
+use PhpOffice\PhpSpreadsheet\Cell\DataValidation;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Style\Alignment;
 use PhpOffice\PhpSpreadsheet\Style\Border;
 use PhpOffice\PhpSpreadsheet\Style\Fill;
+use PhpOffice\PhpSpreadsheet\Style\NumberFormat;
+use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 
 /**
@@ -111,6 +115,35 @@ class BulkUploadTemplateBuilder
             $sheet->getColumnDimension($col)->setWidth($width);
         }
 
+        // Format kolom NIS (E) sebagai Teks agar angka panjang tidak berubah menjadi notasi ilmiah Excel (1.02E+8)
+        $sheet->getStyle('E5:E250')->getNumberFormat()->setFormatCode(NumberFormat::FORMAT_TEXT);
+
+        // Bangun sheet referensi kelas standar untuk Excel Data Validation dropdown pada kolom G (Kelas)
+        $refSheet = $spreadsheet->createSheet();
+        $refSheet->setTitle('Referensi_Kelas');
+        $classChoices = $this->buildReferenceClassList();
+        foreach ($classChoices as $idx => $classLabel) {
+            $refSheet->setCellValue('A' . ($idx + 1), $classLabel);
+        }
+        $refSheet->setSheetState(Worksheet::SHEETSTATE_HIDDEN);
+
+        $maxRefRow = max(1, count($classChoices));
+        $validationTemplate = new DataValidation();
+        $validationTemplate->setType(DataValidation::TYPE_LIST);
+        $validationTemplate->setErrorStyle(DataValidation::STYLE_INFORMATION);
+        $validationTemplate->setAllowBlank(true);
+        $validationTemplate->setShowDropDown(true);
+        $validationTemplate->setShowInputMessage(true);
+        $validationTemplate->setPromptTitle('Format Kelas Baku');
+        $validationTemplate->setPrompt('Pilih format kelas standar atau ketik manual dengan menyertakan kode jurusan.');
+        $validationTemplate->setFormula1("=Referensi_Kelas!\$A\$1:\$A\${$maxRefRow}");
+
+        for ($r = 5; $r <= 250; $r++) {
+            $sheet->getCell("G{$r}")->setDataValidation(clone $validationTemplate);
+        }
+
+        $spreadsheet->setActiveSheetIndex(0);
+
         $tempPath = tempnam(sys_get_temp_dir(), 'epkl_tpl_');
         $writer = new Xlsx($spreadsheet);
         $writer->save($tempPath);
@@ -118,5 +151,32 @@ class BulkUploadTemplateBuilder
         @unlink($tempPath);
 
         return $binary;
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    private function buildReferenceClassList(): array
+    {
+        $codes = Jurusan::query()->orderBy('kode_jurusan')->pluck('kode_jurusan')->all();
+        if ($codes === []) {
+            $codes = ['RPL', 'TKJ', 'DKV', 'UIUX'];
+        }
+
+        $list = [];
+        foreach (['XII', 'XI'] as $grade) {
+            foreach ($codes as $code) {
+                $cleanCode = strtoupper(trim((string) $code));
+                if ($cleanCode === '') {
+                    continue;
+                }
+                for ($n = 1; $n <= 4; $n++) {
+                    $list[] = "{$grade} {$cleanCode} {$n}";
+                }
+                $list[] = "{$grade} {$cleanCode}";
+            }
+        }
+
+        return $list;
     }
 }

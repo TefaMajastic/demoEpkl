@@ -1,6 +1,7 @@
 <script setup>
 import { computed, reactive, ref } from "vue";
 import { router } from "@inertiajs/vue3";
+import { isWorkHoursOrderValid, parseLatLngPaste } from "@/Utils/inputSanitizers";
 
 const props = defineProps({
     jadwalKerja: { type: Object, required: true },
@@ -23,6 +24,14 @@ const jamMasuk = ref(props.jadwalKerja?.jam_masuk || "08:00");
 const jamPulang = ref(props.jadwalKerja?.jam_pulang || "17:00");
 const savingSchedule = ref(false);
 const scheduleError = ref("");
+const confirmScheduleOpen = ref(false);
+
+const dayNameSummary = computed(() =>
+    selectedDays.value
+        .map((id) => dayChoices.find((d) => d.id === id)?.label)
+        .filter(Boolean)
+        .join(", "),
+);
 
 const gpsForm = reactive({
     latitude: props.koordinatUsulan?.latitude ?? "",
@@ -48,6 +57,15 @@ const applyPreset = (days) => {
     selectedDays.value = [...days];
 };
 
+const requestSubmitSchedule = () => {
+    scheduleError.value = "";
+    if (!isWorkHoursOrderValid(jamMasuk.value, jamPulang.value)) {
+        scheduleError.value = "Jam pulang harus lebih akhir daripada jam masuk.";
+        return;
+    }
+    confirmScheduleOpen.value = true;
+};
+
 const submitSchedule = () => {
     scheduleError.value = "";
     router.post(
@@ -61,11 +79,25 @@ const submitSchedule = () => {
             preserveScroll: true,
             onStart: () => { savingSchedule.value = true; },
             onFinish: () => { savingSchedule.value = false; },
+            onSuccess: () => { confirmScheduleOpen.value = false; },
             onError: (errors) => {
+                confirmScheduleOpen.value = false;
                 scheduleError.value = Object.values(errors)[0] || "Gagal menyimpan jadwal hari kerja.";
             },
         },
     );
+};
+
+const onLatPasteOrInput = (event) => {
+    const raw = event.target.value;
+    const parsed = parseLatLngPaste(raw);
+    if (parsed) {
+        gpsForm.latitude = parsed.lat;
+        gpsForm.longitude = parsed.lng;
+        gpsError.value = "";
+        return;
+    }
+    gpsForm.latitude = raw;
 };
 
 const captureCurrentLocation = () => {
@@ -181,11 +213,30 @@ const submitGps = () => {
             <button
                 type="button"
                 :disabled="savingSchedule"
-                @click="submitSchedule"
+                @click="requestSubmitSchedule"
                 class="w-full py-2.5 rounded-xl bg-[#039BE5] hover:bg-[#0288D1] text-white text-sm font-bold transition disabled:opacity-50"
             >
                 {{ savingSchedule ? "Menyimpan..." : "Simpan & Kunci Jadwal Kerja" }}
             </button>
+
+            <div
+                v-if="confirmScheduleOpen"
+                class="rounded-xl border border-sky-200 bg-sky-50 p-3.5 text-xs text-sky-900 flex flex-col gap-2.5"
+            >
+                <p>
+                    Pastikan jadwal sudah sesuai sebelum dikunci:
+                    <strong>{{ dayNameSummary }}</strong>
+                    <template v-if="jamMasuk && jamPulang"> ({{ jamMasuk }}–{{ jamPulang }})</template>.
+                </p>
+                <div class="flex justify-end gap-2">
+                    <button type="button" @click="confirmScheduleOpen = false" class="px-3 py-1.5 rounded-lg border border-gray-300 bg-white font-semibold text-gray-700">
+                        Periksa Lagi
+                    </button>
+                    <button type="button" :disabled="savingSchedule" @click="submitSchedule" class="px-3.5 py-1.5 rounded-lg bg-[#039BE5] text-white font-bold">
+                        Ya, Kunci Sekarang
+                    </button>
+                </div>
+            </div>
         </section>
 
         <!-- Kartu 2: Pengajuan Titik GPS Awal Perusahaan -->
@@ -240,7 +291,7 @@ const submitGps = () => {
             <div class="grid grid-cols-2 gap-3">
                 <div>
                     <label class="block text-xs font-semibold text-gray-600 mb-1">Latitude</label>
-                    <input v-model="gpsForm.latitude" type="text" placeholder="-6.836400" class="w-full h-9 px-3 rounded-lg border border-gray-300 text-xs font-mono" />
+                    <input :value="gpsForm.latitude" @input="onLatPasteOrInput" type="text" placeholder="-6.836400 atau lat, lng" class="w-full h-9 px-3 rounded-lg border border-gray-300 text-xs font-mono" />
                 </div>
                 <div>
                     <label class="block text-xs font-semibold text-gray-600 mb-1">Longitude</label>

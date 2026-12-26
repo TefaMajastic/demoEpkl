@@ -7,6 +7,7 @@ use App\Models\Jurusan;
 use App\Models\PeriodePkl;
 use App\Models\Perusahaan;
 use App\Models\Siswa;
+use App\Support\InputSanitizer;
 
 /**
  * Memvalidasi baris data Bulk Upload terhadap master data sistem dan menghasilkan ringkasan status.
@@ -27,13 +28,17 @@ class BulkUploadRowValidator
 
         $companyKeys = [];
         foreach (Perusahaan::query()->get(['nama_perusahaan']) as $company) {
-            $companyKeys[$this->normalizeMasterKey($company->nama_perusahaan)] = $company->nama_perusahaan;
+            $companyKeys[InputSanitizer::normalizeMasterKey($company->nama_perusahaan)] = $company->nama_perusahaan;
         }
 
         $guruKeys = [];
         foreach (Guru::query()->get(['nama_guru']) as $guru) {
-            $guruKeys[$this->normalizeMasterKey($guru->nama_guru)] = $guru->nama_guru;
+            $guruKeys[InputSanitizer::normalizeMasterKey($guru->nama_guru)] = $guru->nama_guru;
         }
+
+        $jurusanCodes = Jurusan::query()->pluck('kode_jurusan')->all();
+        $inFileCompanyPool = $companyKeys;
+        $inFileGuruPool = $guruKeys;
 
         $seenNis = [];
         $validated = [];
@@ -43,9 +48,11 @@ class BulkUploadRowValidator
             $perusahaan = $this->parser->sanitizeCompanyOrError($row['perusahaan'] ?? '');
             $alamat = $this->parser->sanitizeTextOrError($row['alamat'] ?? '');
             $kota = $this->parser->sanitizeTextOrError($row['kota'] ?? '');
-            $nis = $this->parser->sanitizeTextOrError($row['nis'] ?? '');
+            $rawNis = $this->parser->sanitizeTextOrError($row['nis'] ?? '');
+            $isScientificNis = InputSanitizer::isScientificNotation($rawNis);
+            $nis = $isScientificNis ? $rawNis : InputSanitizer::cleanNis($rawNis);
             $namaSiswa = $this->parser->sanitizeTextOrError($row['nama_siswa'] ?? '');
-            $kelas = $this->parser->sanitizeTextOrError($row['kelas'] ?? '');
+            $kelas = InputSanitizer::normalizeKelas($this->parser->sanitizeTextOrError($row['kelas'] ?? ''), $jurusanCodes);
             $jumlahAnak = trim((string) ($row['jumlah_anak'] ?? ''));
             $pembimbing = $this->parser->sanitizeTextOrError($row['pembimbing'] ?? '');
 
@@ -64,6 +71,9 @@ class BulkUploadRowValidator
 
             if ($nis === '') {
                 $issues[] = 'NIS wajib diisi.';
+                $emptiedFields[] = 'nis';
+            } elseif ($isScientificNis) {
+                $issues[] = "NIS '{$nis}' terbaca notasi ilmiah Excel. Ubah format sel ke Teks lalu perbaiki.";
                 $emptiedFields[] = 'nis';
             } elseif (isset($seenNis[$nis])) {
                 $issues[] = "Duplikat NIS ({$nis}) di dalam file.";
@@ -87,8 +97,25 @@ class BulkUploadRowValidator
             }
 
             $nisExists = $nis !== '' && isset($existingSiswaByNis[$nis]);
-            $companyMatched = $perusahaan !== '' && isset($companyKeys[$this->normalizeMasterKey($perusahaan)]);
-            $guruMatched = $pembimbing !== '' && isset($guruKeys[$this->normalizeMasterKey($pembimbing)]);
+            $companyKey = $perusahaan !== '' ? InputSanitizer::normalizeMasterKey($perusahaan) : '';
+            $guruKey = $pembimbing !== '' ? InputSanitizer::normalizeMasterKey($pembimbing) : '';
+
+            $companyMatched = $companyKey !== '' && isset($companyKeys[$companyKey]);
+            $guruMatched = $guruKey !== '' && isset($guruKeys[$guruKey]);
+
+            $companySuggestion = ($perusahaan !== '' && ! $companyMatched)
+                ? InputSanitizer::findClosestMasterMatch($perusahaan, $inFileCompanyPool)
+                : null;
+            $guruSuggestion = ($pembimbing !== '' && ! $guruMatched)
+                ? InputSanitizer::findClosestMasterMatch($pembimbing, $inFileGuruPool)
+                : null;
+
+            if ($companyKey !== '' && ! isset($inFileCompanyPool[$companyKey])) {
+                $inFileCompanyPool[$companyKey] = $perusahaan;
+            }
+            if ($guruKey !== '' && ! isset($inFileGuruPool[$guruKey])) {
+                $inFileGuruPool[$guruKey] = $pembimbing;
+            }
 
             $isValid = empty($issues);
             $statusCode = 'valid';
@@ -121,6 +148,8 @@ class BulkUploadRowValidator
                 'jurusan_kode' => $jurusan?->kode_jurusan,
                 'company_matched' => $companyMatched,
                 'guru_matched' => $guruMatched,
+                'company_suggestion' => $companySuggestion,
+                'guru_suggestion' => $guruSuggestion,
                 'nis_exists' => $nisExists,
                 'is_valid' => $isValid && ! ($mode === 'insert' && $nisExists),
                 'status_code' => $statusCode,
@@ -167,10 +196,6 @@ class BulkUploadRowValidator
      */
     public function normalizeMasterKey(string $name): string
     {
-        $clean = preg_replace('/[\x{00A0}\x{200B}-\x{200D}\x{FEFF}]+/u', ' ', $name) ?? $name;
-        $clean = mb_strtolower(trim($clean));
-        $clean = str_replace(['.', ','], ' ', $clean);
-
-        return preg_replace('/\s+/u', ' ', trim($clean)) ?? '';
+        return InputSanitizer::normalizeMasterKey($name);
     }
 }

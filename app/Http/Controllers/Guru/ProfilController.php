@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Guru;
 use App\Http\Controllers\Controller;
 use App\Models\Pkl;
 use App\Services\GuruBimbinganService;
+use App\Support\InputSanitizer;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -59,7 +60,7 @@ class ProfilController extends Controller
         ]);
 
         $guru->update([
-            'nomor_telepon' => trim($validated['nomor_telepon']),
+            'nomor_telepon' => InputSanitizer::cleanPhone($validated['nomor_telepon']) ?? '',
         ]);
 
         return redirect()

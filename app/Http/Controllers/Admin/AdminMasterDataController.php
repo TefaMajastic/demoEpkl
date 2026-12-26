@@ -7,10 +7,12 @@ use App\Models\Jurusan;
 use App\Models\PeriodePkl;
 use App\Models\User;
 use App\Services\Admin\AdminMasterDataService;
+use App\Support\InputSanitizer;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -88,15 +90,19 @@ class AdminMasterDataController extends Controller
     public function storeJurusan(Request $request): RedirectResponse
     {
         $request->merge([
-            'kode_jurusan' => strtoupper(trim((string) $request->input('kode_jurusan', ''))),
+            'kode_jurusan' => strtoupper(InputSanitizer::cleanWhitespace($request->input('kode_jurusan', ''))),
+            'nama_jurusan' => InputSanitizer::cleanWhitespace($request->input('nama_jurusan', '')),
+            'bidang_keahlian' => InputSanitizer::cleanWhitespace($request->input('bidang_keahlian', '')),
+            'program_keahlian' => InputSanitizer::cleanWhitespace($request->input('program_keahlian', '')),
         ]);
 
         $validated = $request->validate([
-            'kode_jurusan' => ['required', 'string', 'max:20', 'unique:jurusan,kode_jurusan'],
+            'kode_jurusan' => ['required', 'string', 'max:20', 'regex:/^[A-Z0-9-]+$/', 'unique:jurusan,kode_jurusan'],
             'nama_jurusan' => ['required', 'string', 'max:100'],
             'bidang_keahlian' => ['nullable', 'string', 'max:150'],
             'program_keahlian' => ['nullable', 'string', 'max:150'],
         ], [
+            'kode_jurusan.regex' => 'Kode jurusan hanya boleh berisi huruf kapital, angka, atau strip (-).',
             'kode_jurusan.unique' => 'Kode jurusan sudah digunakan.',
         ]);
 
@@ -114,13 +120,18 @@ class AdminMasterDataController extends Controller
 
         $jurusan = Jurusan::findOrFail((int) $id);
         $request->merge([
-            'kode_jurusan' => strtoupper(trim((string) $request->input('kode_jurusan', ''))),
+            'kode_jurusan' => strtoupper(InputSanitizer::cleanWhitespace($request->input('kode_jurusan', ''))),
+            'nama_jurusan' => InputSanitizer::cleanWhitespace($request->input('nama_jurusan', '')),
+            'bidang_keahlian' => InputSanitizer::cleanWhitespace($request->input('bidang_keahlian', '')),
+            'program_keahlian' => InputSanitizer::cleanWhitespace($request->input('program_keahlian', '')),
         ]);
         $validated = $request->validate([
-            'kode_jurusan' => ['required', 'string', 'max:20', Rule::unique('jurusan', 'kode_jurusan')->ignore($jurusan->id_jurusan, 'id_jurusan')],
+            'kode_jurusan' => ['required', 'string', 'max:20', 'regex:/^[A-Z0-9-]+$/', Rule::unique('jurusan', 'kode_jurusan')->ignore($jurusan->id_jurusan, 'id_jurusan')],
             'nama_jurusan' => ['required', 'string', 'max:100'],
             'bidang_keahlian' => ['nullable', 'string', 'max:150'],
             'program_keahlian' => ['nullable', 'string', 'max:150'],
+        ], [
+            'kode_jurusan.regex' => 'Kode jurusan hanya boleh berisi huruf kapital, angka, atau strip (-).',
         ]);
 
         $this->masterService->updateJurusan($jurusan, $validated, Auth::user());
@@ -152,18 +163,26 @@ class AdminMasterDataController extends Controller
 
     public function storeGuru(Request $request): RedirectResponse
     {
+        $request->merge([
+            'nama_guru' => InputSanitizer::cleanWhitespace($request->input('nama_guru', '')),
+            'username' => strtolower(InputSanitizer::cleanWhitespace($request->input('username', ''))),
+            'nip' => InputSanitizer::cleanWhitespace($request->input('nip', '')),
+            'nomor_telepon' => InputSanitizer::cleanPhone($request->input('nomor_telepon', '')),
+        ]);
+
         $validated = $request->validate([
             'nama_guru' => ['required', 'string', 'max:120'],
             'username' => ['required', 'string', 'max:50', 'regex:/^[A-Za-z0-9._-]+$/', 'unique:users,username'],
             'nip' => ['nullable', 'string', 'max:40'],
             'jabatan' => ['nullable', 'string', 'max:80'],
-            'nomor_telepon' => ['nullable', 'string', 'max:30'],
+            'nomor_telepon' => ['nullable', 'string', 'max:30', 'regex:/^[0-9+\-\s()]+$/'],
             'id_jurusan' => ['nullable', 'integer', 'exists:jurusan,id_jurusan'],
             'role' => ['required', 'in:guru,kaprodi'],
             'password' => ['nullable', 'string', 'min:6', 'max:60'],
         ], [
             'username.regex' => 'Username hanya boleh berisi huruf, angka, titik (.), garis bawah (_), atau strip (-).',
             'username.unique' => 'Username tersebut sudah dipakai akun lain.',
+            'nomor_telepon.regex' => 'Format nomor telepon hanya boleh berisi angka, spasi, +, -, atau tanda kurung.',
         ]);
 
         $info = $this->masterService->createSingleGuru($validated, Auth::user());
@@ -174,19 +193,42 @@ class AdminMasterDataController extends Controller
 
     public function storeSiswa(Request $request): RedirectResponse
     {
+        $knownCodes = Jurusan::query()->pluck('kode_jurusan')->all();
+        $cleanKelas = InputSanitizer::normalizeKelas($request->input('kelas_siswa', ''), $knownCodes);
+        $cleanNis = InputSanitizer::cleanNis($request->input('nis', ''));
+        $rawUsername = strtolower(InputSanitizer::cleanWhitespace($request->input('username', '')));
+
+        $request->merge([
+            'nis' => $cleanNis,
+            'nama_lengkap' => InputSanitizer::cleanWhitespace($request->input('nama_lengkap', '')),
+            'kelas_siswa' => $cleanKelas,
+            'username' => $rawUsername !== '' ? $rawUsername : null,
+        ]);
+
         $validated = $request->validate([
-            'nis' => ['required', 'string', 'max:30', 'unique:siswa,nis'],
+            'nis' => ['required', 'string', 'max:30', 'regex:/^[A-Za-z0-9-]+$/', 'unique:siswa,nis'],
             'nama_lengkap' => ['required', 'string', 'max:120'],
             'kelas_siswa' => ['required', 'string', 'max:40'],
             'id_jurusan' => ['required', 'integer', 'exists:jurusan,id_jurusan'],
-            'username' => ['nullable', 'string', 'max:50', 'unique:users,username'],
+            'username' => ['nullable', 'string', 'max:50', 'regex:/^[A-Za-z0-9._-]+$/', 'unique:users,username'],
             'password' => ['nullable', 'string', 'min:6', 'max:60'],
             'id_perusahaan' => ['nullable', 'integer', 'exists:perusahaan,id_perusahaan'],
             'id_guru' => ['nullable', 'integer', 'exists:guru,id_guru'],
         ], [
+            'nis.regex' => 'NIS hanya boleh berisi angka/huruf tanpa spasi.',
             'nis.unique' => 'NIS tersebut sudah terdaftar di sistem.',
+            'username.regex' => 'Username hanya boleh berisi huruf, angka, titik (.), garis bawah (_), atau strip (-).',
             'username.unique' => 'Username tersebut sudah dipakai akun lain.',
         ]);
+
+        // Validasi silang: jika nama kelas memuat kode jurusan lain, cegah data kelas & id_jurusan bertolak belakang.
+        $chosenJurusan = Jurusan::find($validated['id_jurusan']);
+        $detectedFromKelas = Jurusan::resolveByNameOrCode($validated['kelas_siswa']);
+        if ($chosenJurusan && $detectedFromKelas && (int) $detectedFromKelas->id_jurusan !== (int) $chosenJurusan->id_jurusan) {
+            throw ValidationException::withMessages([
+                'kelas_siswa' => "Nama kelas '{$validated['kelas_siswa']}' mengacu ke jurusan {$detectedFromKelas->kode_jurusan}, tidak cocok dengan jurusan {$chosenJurusan->kode_jurusan} yang dipilih.",
+            ]);
+        }
 
         $info = $this->masterService->createSingleSiswa($validated, Auth::user());
 

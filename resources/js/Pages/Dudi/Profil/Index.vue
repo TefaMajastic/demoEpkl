@@ -3,6 +3,7 @@ import { reactive, ref } from "vue";
 import { router } from "@inertiajs/vue3";
 import DudiLayout from "@/Layouts/DudiLayout.vue";
 import SignaturePad from "@/Components/Dudi/SignaturePad.vue";
+import { digitsOnly } from "@/Utils/inputSanitizers";
 
 const props = defineProps({
     mentor: { type: Object, required: true },
@@ -79,8 +80,8 @@ const submit = () => {
                         {{ mentor.has_pin ? "Ganti PIN 6 Digit (Opsional)" : "Atur PIN 6 Digit Pribadi" }}
                     </p>
                     <div class="grid grid-cols-2 gap-3">
-                        <input v-model="form.pin" type="password" inputmode="numeric" maxlength="6" placeholder="PIN baru (6 angka)" class="w-full h-10 px-3 rounded-[8px] border border-[#CFD8DC]" />
-                        <input v-model="form.pin_confirmation" type="password" inputmode="numeric" maxlength="6" placeholder="Ulangi PIN" class="w-full h-10 px-3 rounded-[8px] border border-[#CFD8DC]" />
+                        <input :value="form.pin" @input="form.pin = digitsOnly($event.target.value, 6)" type="password" inputmode="numeric" maxlength="6" placeholder="PIN baru (6 angka)" class="w-full h-10 px-3 rounded-[8px] border border-[#CFD8DC]" />
+                        <input :value="form.pin_confirmation" @input="form.pin_confirmation = digitsOnly($event.target.value, 6)" type="password" inputmode="numeric" maxlength="6" placeholder="Ulangi PIN" class="w-full h-10 px-3 rounded-[8px] border border-[#CFD8DC]" />
                     </div>
                 </div>
             </div>

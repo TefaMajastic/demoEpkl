@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Pkl;
 use App\Models\Siswa;
 use App\Services\AbsensiService;
+use App\Support\InputSanitizer;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -42,6 +43,8 @@ class SetupPklController extends Controller
             'jam_masuk.date_format' => 'Format jam masuk harus HH:MM (mis. 08:00).',
             'jam_pulang.date_format' => 'Format jam pulang harus HH:MM (mis. 17:00).',
         ]);
+
+        InputSanitizer::assertValidWorkHours($validated['jam_masuk'] ?? null, $validated['jam_pulang'] ?? null);
 
         $days = array_values(array_unique(array_map('intval', $validated['hari_kerja'])));
         sort($days);
@@ -83,6 +86,8 @@ class SetupPklController extends Controller
             'latitude.required' => 'Latitude lokasi wajib diisi atau diambil dari GPS.',
             'longitude.required' => 'Longitude lokasi wajib diisi atau diambil dari GPS.',
         ]);
+
+        InputSanitizer::assertNonZeroCoordinates($validated['latitude'], $validated['longitude']);
 
         $perusahaan->update([
             'usulan_latitude' => round((float) $validated['latitude'], 8),

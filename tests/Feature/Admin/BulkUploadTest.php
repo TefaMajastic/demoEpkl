@@ -325,4 +325,61 @@ class BulkUploadTest extends TestCase
 
         @unlink($tmp);
     }
+
+    public function test_bulk_upload_normalizes_arabic_kelas_flags_scientific_nis_and_warns_fuzzy_typos(): void
+    {
+        $ctx = $this->seedRolesAndPeriode();
+
+        Jurusan::create([
+            'kode_jurusan' => 'TEI',
+            'nama_jurusan' => 'Teknik Elektronika Industri',
+        ]);
+
+        Perusahaan::create([
+            'nama_perusahaan' => 'PT. Majastic Studio',
+            'alamat_perusahaan' => 'Jl. Majalengka',
+            'status_kerjasama' => 'Aktif',
+            'is_active' => true,
+        ]);
+
+        $templateRes = $this->actingAs($ctx['admin'])->get('/admin/bulk-upload/template');
+        $templateRes->assertOk();
+
+        $spreadsheet = new Spreadsheet;
+        $sheet = $spreadsheet->getActiveSheet();
+        $sheet->setTitle('Data_Pembimbing');
+        $headers = ['No Perusahaan', 'Perusahaan', 'Alamat', 'Kota', 'NIS', 'Nama Siswa', 'Kelas', 'Jumlah Anak', 'Pembimbing'];
+        foreach ($headers as $idx => $label) {
+            $col = \PhpOffice\PhpSpreadsheet\Cell\Coordinate::stringFromColumnIndex($idx + 1);
+            $sheet->setCellValue("{$col}1", $label);
+        }
+
+        // Baris 1: PT Majestic Studio (typo 1 huruf) + '12 tei 1' (angka + jurusan dinamis baru)
+        $sheet->fromArray(['1', 'PT Majestic Studio', 'Jl. Majalengka', 'Majalengka', '20261001', 'Budi Santoso', '12 tei 1', '1', 'Epik Sopian, M.Kom.'], null, 'A2');
+        // Baris 2: NIS tersimpan sebagai string notasi ilmiah Excel -> wajib ditandai Dikosongkan + emptied_fields mengandung 'nis'
+        $sheet->fromArray(['2', 'CV Baru Maju', 'Jl. Baru', 'Cirebon', '', 'Sari Puspita', '11 rpl 2', '1', 'Epik Sopian, M.Kom.'], null, 'A3');
+        $sheet->setCellValueExplicit('E3', '1.0242E+8', \PhpOffice\PhpSpreadsheet\Cell\DataType::TYPE_STRING);
+
+        $tmp = tempnam(sys_get_temp_dir(), 'smk_anti_typo_').'.xlsx';
+        (new Xlsx($spreadsheet))->save($tmp);
+        $file = new UploadedFile($tmp, 'anti_typo.xlsx', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', null, true);
+
+        $preview = $this->actingAs($ctx['admin'])
+            ->postJson('/admin/bulk-upload/preview', ['mode' => 'insert', 'file' => $file])
+            ->assertOk()
+            ->json();
+
+        $row0 = $preview['rows'][0];
+        $row1 = $preview['rows'][1];
+
+        $this->assertSame('XII TEI 1', $row0['kelas']);
+        $this->assertSame('TEI', $row0['jurusan_kode']);
+        $this->assertSame('PT. Majastic Studio', $row0['company_suggestion']['match'] ?? null);
+
+        $this->assertSame('XI RPL 2', $row1['kelas']);
+        $this->assertSame('empty', $row1['status_code']);
+        $this->assertContains('nis', $row1['emptied_fields']);
+
+        @unlink($tmp);
+    }
 }

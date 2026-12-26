@@ -1,6 +1,7 @@
 <script setup>
 import { Head, useForm } from "@inertiajs/vue3";
 import logoSmk from "@/assets/images/biglogoSMK.png";
+import { digitsOnly } from "@/Utils/inputSanitizers";
 
 const props = defineProps({
     invalid: { type: Boolean, default: false },
@@ -103,7 +104,8 @@ const submit = () => {
                         {{ needsSetup ? "Buat PIN Pribadi (6 Angka) *" : "Masukkan PIN Pribadi (6 Angka) *" }}
                     </label>
                     <input
-                        v-model="form.pin"
+                        :value="form.pin"
+                        @input="form.pin = digitsOnly($event.target.value, 6)"
                         type="password"
                         inputmode="numeric"
                         maxlength="6"
@@ -118,7 +120,8 @@ const submit = () => {
                 <div v-if="needsSetup">
                     <label class="block text-[12px] font-semibold text-[#263238] mb-1">Ulangi PIN (6 Angka) *</label>
                     <input
-                        v-model="form.pin_confirmation"
+                        :value="form.pin_confirmation"
+                        @input="form.pin_confirmation = digitsOnly($event.target.value, 6)"
                         type="password"
                         inputmode="numeric"
                         maxlength="6"

@@ -80,6 +80,16 @@ class AdminBulkUploadService
                 ->pluck('kode_jurusan')
                 ->values()
                 ->all(),
+            'jurusans' => Jurusan::query()
+                ->orderBy('kode_jurusan')
+                ->get(['id_jurusan', 'kode_jurusan', 'nama_jurusan'])
+                ->map(fn (Jurusan $j) => [
+                    'id_jurusan' => (int) $j->id_jurusan,
+                    'kode_jurusan' => $j->kode_jurusan,
+                    'nama_jurusan' => $j->nama_jurusan,
+                ])
+                ->values()
+                ->all(),
         ];
     }
 

@@ -36,7 +36,7 @@ defineProps({
     },
 });
 
-const emit = defineEmits(["commit", "editRow"]);
+const emit = defineEmits(["commit", "editRow", "applySuggestion"]);
 
 const statusBadgeClass = (code) => {
     if (code === "empty") return "bg-[#FEF3C7] text-[#92400E]";
@@ -142,6 +142,15 @@ const statusBadgeClass = (code) => {
                         <td class="px-3.5 py-3 font-medium">
                             <span v-if="row.perusahaan" class="text-[#263238]">{{ row.perusahaan }}</span>
                             <span v-else class="text-[#94A3B8] italic">(Kosong)</span>
+                            <div v-if="row.company_suggestion?.match" class="mt-1">
+                                <button
+                                    type="button"
+                                    @click="emit('applySuggestion', { row, field: 'perusahaan', value: row.company_suggestion.match })"
+                                    class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#FEF3C7] text-[#92400E] hover:bg-[#FDE68A] text-[10px] font-semibold text-left"
+                                >
+                                    <span>Mirip master: Pakai "{{ row.company_suggestion.match }}"</span>
+                                </button>
+                            </div>
                         </td>
 
                         <td class="px-3.5 py-3 text-[#455A64] max-w-[210px]">{{ row.alamat || "-" }}</td>
@@ -167,6 +176,15 @@ const statusBadgeClass = (code) => {
                         <td class="px-3.5 py-3">
                             <span v-if="row.pembimbing" class="text-[#263238]">{{ row.pembimbing }}</span>
                             <span v-else class="text-[#94A3B8] italic">(Kosong)</span>
+                            <div v-if="row.guru_suggestion?.match" class="mt-1">
+                                <button
+                                    type="button"
+                                    @click="emit('applySuggestion', { row, field: 'pembimbing', value: row.guru_suggestion.match })"
+                                    class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#FEF3C7] text-[#92400E] hover:bg-[#FDE68A] text-[10px] font-semibold text-left"
+                                >
+                                    <span>Mirip master: Pakai "{{ row.guru_suggestion.match }}"</span>
+                                </button>
+                            </div>
                         </td>
 
                         <td class="px-3.5 py-3 text-center">
