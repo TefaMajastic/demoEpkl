@@ -7,7 +7,6 @@ import GuruAvatar from "@/Components/Guru/GuruAvatar.vue";
 import GuruBadge from "@/Components/Guru/GuruBadge.vue";
 import GuruInfoBanner from "@/Components/Guru/GuruInfoBanner.vue";
 import GuruPagination from "@/Components/Guru/GuruPagination.vue";
-import { guruPrototypeState } from "@/Data/guruMockData";
 
 const props = defineProps({
     students: {
@@ -38,9 +37,7 @@ const selectedStatus = ref(props.initialStatus || "");
 const currentPage = ref(1);
 const perPage = 6;
 
-const sourceStudents = computed(
-    () => props.students ?? guruPrototypeState.students,
-);
+const sourceStudents = computed(() => props.students ?? []);
 
 const companyOptions = computed(() => {
     const names = Array.from(
@@ -53,11 +50,12 @@ const companyOptions = computed(() => {
     return names.sort();
 });
 
-const statusOptions = computed(() =>
-    props.students !== null
-        ? ["Sedang PKL", "Menunggu Penilaian", "Selesai", "Tidak Lulus"]
-        : ["Pra-PKL", "Sedang PKL", "Selesai"],
-);
+const statusOptions = computed(() => [
+    "Sedang PKL",
+    "Menunggu Penilaian",
+    "Selesai",
+    "Tidak Lulus",
+]);
 
 const onPeriodeChange = (event) => {
     const val = event.target.value;
@@ -101,9 +99,9 @@ const resetFilters = () => {
 
 <template>
     <GuruLayout
-        title="Data Siswa Bimbingan"
-        description="Kelola dan pantau siswa yang menjadi tanggung jawab Anda."
-        breadcrumb="Data Siswa Bimbingan"
+        :title="props.isKaprodi ? 'Data Siswa Jurusan' : 'Data Siswa Bimbingan'"
+        :description="props.isKaprodi ? 'Pantau seluruh siswa pada program keahlian Anda.' : 'Kelola dan pantau siswa yang menjadi tanggung jawab Anda.'"
+        :breadcrumb="props.isKaprodi ? 'Data Siswa Jurusan' : 'Data Siswa Bimbingan'"
         active-nav="siswa"
     >
         <!-- Info akses bimbingan -->

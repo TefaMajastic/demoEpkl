@@ -48,7 +48,7 @@ class PenilaianController extends Controller
             : null;
         $periodeOptions = $this->bimbinganService->getPeriodeOptions();
 
-        if (!$user || (!$guru && !$user->hasRole('admin'))) {
+        if (!$guru) {
             return Inertia::render('Guru/Penilaian/Index', [
                 'initialStatus' => $initialStatus,
                 'selectedPeriodeId' => $selectedPeriodeId,
@@ -175,7 +175,7 @@ class PenilaianController extends Controller
     {
         $user = Auth::user();
         $guru = $this->bimbinganService->resolveCurrentGuru($user);
-        if (!$user || (!$guru && !$user->hasRole('admin'))) {
+        if (!$guru) {
             abort(403, 'Profil guru pembimbing tidak ditemukan.');
         }
 

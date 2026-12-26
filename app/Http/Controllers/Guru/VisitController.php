@@ -36,7 +36,7 @@ class VisitController extends Controller
         $user = Auth::user();
         $guru = $this->bimbinganService->resolveCurrentGuru($user);
 
-        if (!$user || (!$guru && !$user->hasRole('admin'))) {
+        if (!$guru) {
             return Inertia::render('Guru/Visit/Index', [
                 'visits' => [],
             ]);
@@ -203,7 +203,7 @@ class VisitController extends Controller
     {
         $user = Auth::user();
         $guru = $this->bimbinganService->resolveCurrentGuru($user);
-        if (!$user || (!$guru && !$user->hasRole('admin'))) {
+        if (!$guru) {
             abort(403, 'Profil guru pembimbing tidak ditemukan.');
         }
 

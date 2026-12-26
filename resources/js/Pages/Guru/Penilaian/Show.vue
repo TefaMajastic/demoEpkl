@@ -6,7 +6,7 @@ import GuruBadge from "@/Components/Guru/GuruBadge.vue";
 import GuruInfoBanner from "@/Components/Guru/GuruInfoBanner.vue";
 import GuruModal from "@/Components/Guru/GuruModal.vue";
 import GuruToast from "@/Components/Guru/GuruToast.vue";
-import { computeWeightedTotal, guruPrototypeState } from "@/Data/guruMockData";
+import { computeWeightedTotal } from "@/Utils/penilaianHelpers";
 
 const props = defineProps({
     penilaianId: {
@@ -22,14 +22,7 @@ const props = defineProps({
 const page = usePage();
 const isLiveMode = computed(() => Boolean(props.penilaianData));
 
-const item = computed(() => {
-    if (props.penilaianData) return props.penilaianData;
-    const id = Number(props.penilaianId);
-    return (
-        guruPrototypeState.penilaianList.find((p) => p.id === id) ||
-        guruPrototypeState.penilaianList[0]
-    );
-});
+const item = computed(() => props.penilaianData ?? {});
 
 const weightedTotal = computed(() => {
     if (isLiveMode.value) {

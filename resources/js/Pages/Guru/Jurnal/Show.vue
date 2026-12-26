@@ -5,7 +5,6 @@ import GuruLayout from "@/Layouts/GuruLayout.vue";
 import GuruAvatar from "@/Components/Guru/GuruAvatar.vue";
 import GuruBadge from "@/Components/Guru/GuruBadge.vue";
 import GuruInfoBanner from "@/Components/Guru/GuruInfoBanner.vue";
-import { guruPrototypeState } from "@/Data/guruMockData";
 
 const props = defineProps({
     jurnalId: {
@@ -18,14 +17,7 @@ const props = defineProps({
     },
 });
 
-const jurnal = computed(() => {
-    if (props.jurnalData) return props.jurnalData;
-    const id = Number(props.jurnalId);
-    return (
-        guruPrototypeState.jurnalList.find((j) => j.id === id) ||
-        guruPrototypeState.jurnalList[0]
-    );
-});
+const jurnal = computed(() => props.jurnalData ?? {});
 </script>
 
 <template>

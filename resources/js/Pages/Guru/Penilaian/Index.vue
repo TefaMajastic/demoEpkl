@@ -1,12 +1,12 @@
 <script setup>
 import { computed, ref, watch } from "vue";
-import { Link } from "@inertiajs/vue3";
+import { Link, router } from "@inertiajs/vue3";
 import GuruLayout from "@/Layouts/GuruLayout.vue";
 import GuruIcon from "@/Components/Guru/GuruIcon.vue";
 import GuruBadge from "@/Components/Guru/GuruBadge.vue";
 import GuruInfoBanner from "@/Components/Guru/GuruInfoBanner.vue";
 import GuruPagination from "@/Components/Guru/GuruPagination.vue";
-import { computeWeightedTotal, guruPrototypeState } from "@/Data/guruMockData";
+import { computeWeightedTotal } from "@/Utils/penilaianHelpers";
 
 const props = defineProps({
     penilaianItems: {
@@ -21,7 +21,26 @@ const props = defineProps({
         type: Boolean,
         default: false,
     },
+    selectedPeriodeId: {
+        type: Number,
+        default: null,
+    },
+    periodeOptions: {
+        type: Array,
+        default: () => [],
+    },
 });
+
+const onPeriodeChange = (event) => {
+    const val = event.target.value;
+    router.get(
+        "/guru/penilaian",
+        val
+            ? { periode: Number(val), status: selectedStatus.value || undefined }
+            : { status: selectedStatus.value || undefined },
+        { preserveState: true, preserveScroll: true },
+    );
+};
 
 const searchQuery = ref("");
 const selectedCompany = ref("");
@@ -31,9 +50,7 @@ const perPage = 6;
 
 const isLiveMode = computed(() => props.penilaianItems !== null);
 
-const sourceRows = computed(
-    () => props.penilaianItems ?? guruPrototypeState.penilaianList,
-);
+const sourceRows = computed(() => props.penilaianItems ?? []);
 
 const companyOptions = computed(() =>
     Array.from(new Set(sourceRows.value.map((r) => r.perusahaan))).sort(),
@@ -136,6 +153,22 @@ const formatTotal = (row) => {
                 <option value="Remedial">Remedial</option>
                 <option value="Tidak Lulus">Tidak Lulus</option>
             </select>
+
+            <select
+                v-if="props.periodeOptions?.length > 0"
+                :value="props.selectedPeriodeId ?? ''"
+                @change="onPeriodeChange"
+                class="rounded-[7px] border border-[#E0E7ED] bg-white text-[12px] font-medium text-[#0277BD] pl-3 pr-8 py-2 focus:ring-[#039BE5] focus:border-[#039BE5]"
+            >
+                <option value="">Periode Aktif &amp; Belum Selesai</option>
+                <option
+                    v-for="p in props.periodeOptions"
+                    :key="p.id_periode"
+                    :value="p.id_periode"
+                >
+                    {{ p.label }}
+                </option>
+            </select>
         </div>
 
         <!-- Tabel Rekapitulasi nilai akhir -->
@@ -147,27 +180,27 @@ const formatTotal = (row) => {
             </h2>
 
             <div class="overflow-x-auto">
-                <table class="w-full text-left border-collapse min-w-[980px]">
+                <table class="w-full text-left border-collapse">
                     <thead>
                         <tr class="bg-[#F5F8FA] text-[11px] font-medium text-[#607D8B]">
-                            <th class="py-2.5 px-3 rounded-l-[6px] w-[210px]">
+                            <th class="py-2.5 px-2.5 rounded-l-[6px]">
                                 Siswa / perusahaan
                             </th>
-                            <th class="py-2.5 px-3 w-[85px] leading-tight">
-                                Sikap DUDI<br />(50%)
+                            <th class="py-2.5 px-2 leading-tight whitespace-nowrap">
+                                Sikap<br />(50%)
                             </th>
-                            <th class="py-2.5 px-3 w-[95px] leading-tight">
+                            <th class="py-2.5 px-2 leading-tight whitespace-nowrap">
                                 Keterampilan<br />(20%)
                             </th>
-                            <th class="py-2.5 px-3 w-[110px] leading-tight">
-                                Ket. Baru DUDI<br />(10%)
+                            <th class="py-2.5 px-2 leading-tight whitespace-nowrap">
+                                Ket. Baru<br />(10%)
                             </th>
-                            <th class="py-2.5 px-3 w-[125px] leading-tight">
-                                Laporan &amp; Pres.<br />(20%)
+                            <th class="py-2.5 px-2 leading-tight whitespace-nowrap">
+                                Laporan<br />(20%)
                             </th>
-                            <th class="py-2.5 px-3 w-[70px]">Total</th>
-                            <th class="py-2.5 px-3 w-[170px]">Status</th>
-                            <th class="py-2.5 px-3 rounded-r-[6px] w-[110px]">
+                            <th class="py-2.5 px-2 whitespace-nowrap">Total</th>
+                            <th class="py-2.5 px-2.5">Status</th>
+                            <th class="py-2.5 px-2.5 rounded-r-[6px] whitespace-nowrap">
                                 Aksi
                             </th>
                         </tr>

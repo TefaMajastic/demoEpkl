@@ -5,7 +5,6 @@ import GuruLayout from "@/Layouts/GuruLayout.vue";
 import GuruIcon from "@/Components/Guru/GuruIcon.vue";
 import GuruInfoBanner from "@/Components/Guru/GuruInfoBanner.vue";
 import GuruPagination from "@/Components/Guru/GuruPagination.vue";
-import { guruPrototypeState } from "@/Data/guruMockData";
 
 const props = defineProps({
     visits: {
@@ -20,22 +19,13 @@ const selectedCompany = ref("");
 const currentPage = ref(1);
 const perPage = 6;
 
-const sourceVisits = computed(
-    () => props.visits ?? guruPrototypeState.visitList,
-);
+const sourceVisits = computed(() => props.visits ?? []);
 
 const companyOptions = computed(() =>
     Array.from(new Set(sourceVisits.value.map((v) => v.perusahaan))).sort(),
 );
 
 const monthOptions = computed(() => {
-    if (props.visits === null) {
-        return [
-            { value: "Des 2026", label: "Desember 2026" },
-            { value: "Nov 2026", label: "November 2026" },
-        ];
-    }
-
     const map = new Map();
     sourceVisits.value.forEach((v) => {
         if (v.bulanKey && !map.has(v.bulanKey)) {

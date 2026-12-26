@@ -9,6 +9,7 @@ use App\Models\PengajuanPerusahaan;
 use App\Models\Pkl;
 use App\Models\Siswa;
 use App\Services\GuruBimbinganService;
+use App\Services\Storage\S3UrlResolver;
 use App\Services\TemplateLaporanStorageService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -21,6 +22,10 @@ use Inertia\Response;
 
 class SiswaBimbinganController extends Controller
 {
+    public function __construct(private readonly S3UrlResolver $s3UrlResolver)
+    {
+    }
+
     private function getPklAktif($user): ?Pkl
     {
         if (! $user || ! $user->hasRole('siswa')) {
@@ -53,18 +58,12 @@ class SiswaBimbinganController extends Controller
 
     private function resolveStorageDisk(): string
     {
-        $config = config('filesystems.disks.s3', []);
-
-        if (! empty($config['key']) && ! empty($config['secret']) && ! empty($config['bucket'])) {
-            return 's3';
-        }
-
-        return 'public';
+        return $this->s3UrlResolver->resolveStorageDisk();
     }
 
     private function resolveFileUrl(?File $file): ?string
     {
-        return app(\App\Services\AbsensiService::class)->resolveFileUrl($file);
+        return $this->s3UrlResolver->resolveFileUrl($file);
     }
 
     public function index(TemplateLaporanStorageService $templateService): Response

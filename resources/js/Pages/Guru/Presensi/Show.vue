@@ -7,7 +7,6 @@ import GuruBadge from "@/Components/Guru/GuruBadge.vue";
 import GuruInfoBanner from "@/Components/Guru/GuruInfoBanner.vue";
 import GuruModal from "@/Components/Guru/GuruModal.vue";
 import GuruIcon from "@/Components/Guru/GuruIcon.vue";
-import { guruPrototypeState } from "@/Data/guruMockData";
 
 const props = defineProps({
     presensiId: {
@@ -26,14 +25,7 @@ const activeProofUrl = ref(null);
 const cancelAlpaModalOpen = ref(false);
 const cancellingAlpa = ref(false);
 
-const presensi = computed(() => {
-    if (props.presensiData) return props.presensiData;
-    const id = Number(props.presensiId);
-    return (
-        guruPrototypeState.presensiList.find((p) => p.id === id) ||
-        guruPrototypeState.presensiList[0]
-    );
-});
+const presensi = computed(() => props.presensiData ?? {});
 
 const openProofModal = (label, url = null) => {
     activeProofTitle.value = label;

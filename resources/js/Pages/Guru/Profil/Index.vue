@@ -7,7 +7,6 @@ import GuruBadge from "@/Components/Guru/GuruBadge.vue";
 import GuruInfoBanner from "@/Components/Guru/GuruInfoBanner.vue";
 import GuruModal from "@/Components/Guru/GuruModal.vue";
 import GuruToast from "@/Components/Guru/GuruToast.vue";
-import { guruPrototypeState } from "@/Data/guruMockData";
 
 const props = defineProps({
     guruProfile: {
@@ -18,11 +17,13 @@ const props = defineProps({
         type: Number,
         default: null,
     },
+    canEditProfil: {
+        type: Boolean,
+        default: true,
+    },
 });
 
-const bimbinganCount = computed(
-    () => props.studentCount ?? guruPrototypeState.students.length,
-);
+const bimbinganCount = computed(() => props.studentCount ?? 0);
 
 const page = usePage();
 
@@ -41,15 +42,12 @@ const profileData = computed(() => {
 
     const authGuru = page.props.auth?.user?.guru;
     return {
-        nama_guru: authGuru?.nama_guru || guruPrototypeState.profile.nama_guru,
-        nomor_induk_kepegawaian:
-            authGuru?.nomor_induk_kepegawaian ||
-            guruPrototypeState.profile.nomor_induk_kepegawaian,
-        jabatan: authGuru?.jabatan || guruPrototypeState.profile.jabatan,
+        nama_guru: authGuru?.nama_guru || page.props.auth?.user?.username || "Guru Pembimbing",
+        nomor_induk_kepegawaian: authGuru?.nomor_induk_kepegawaian || "-",
+        jabatan: authGuru?.jabatan || "Guru Pembimbing",
         jurusan: authGuru?.jurusan?.nama_jurusan || "-",
-        nomor_telepon:
-            authGuru?.nomor_telepon ?? guruPrototypeState.profile.nomor_telepon,
-        status: authGuru?.status || guruPrototypeState.profile.status,
+        nomor_telepon: authGuru?.nomor_telepon ?? "",
+        status: authGuru?.status || "aktif",
     };
 });
 
@@ -79,12 +77,7 @@ const trySaveProfile = () => {
 
 const confirmSaveProfile = () => {
     const cleaned = phoneInput.value.trim();
-    if (props.guruProfile === null) {
-        guruPrototypeState.profile.nomor_telepon = cleaned;
-        confirmOpen.value = false;
-        savedToast.value = "Perubahan kontak berhasil disimpan.";
-        return;
-    }
+    if (!props.canEditProfil) return;
 
     router.patch(
         "/guru/profil",
@@ -257,18 +250,25 @@ const confirmSaveProfile = () => {
                     <input
                         v-model="phoneInput"
                         type="tel"
+                        :disabled="!props.canEditProfil"
                         placeholder="0812 3456 7890"
-                        class="w-full rounded-[7px] bg-white border border-[#E0E7ED] px-3 py-3 text-[12px] text-[#263238] focus:ring-[#039BE5] focus:border-[#039BE5]"
+                        class="w-full rounded-[7px] bg-white border border-[#E0E7ED] px-3 py-3 text-[12px] text-[#263238] focus:ring-[#039BE5] focus:border-[#039BE5] disabled:bg-[#F5F8FA] disabled:text-[#607D8B]"
                     />
                 </div>
 
                 <GuruInfoBanner>
-                    Nama, NIP/NIK, jabatan, dan penugasan siswa mengikuti data
-                    sekolah. Hubungi Admin apabila terdapat perubahan data
-                    utama.
+                    <template v-if="props.canEditProfil">
+                        Nama, NIP/NIK, jabatan, dan penugasan siswa mengikuti data
+                        sekolah. Hubungi Admin apabila terdapat perubahan data
+                        utama.
+                    </template>
+                    <template v-else>
+                        Akun ini tidak terhubung ke data guru pembimbing, sehingga
+                        kontak profil hanya bersifat baca-saja.
+                    </template>
                 </GuruInfoBanner>
 
-                <div>
+                <div v-if="props.canEditProfil">
                     <button
                         type="submit"
                         class="px-5 py-2.5 rounded-[7px] bg-[#039BE5] text-white text-[11px] font-medium hover:bg-[#0277BD] transition"

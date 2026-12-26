@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\Guru;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Guru\DecideIzinRequest;
+use App\Http\Requests\Guru\StoreManualAlpaRequest;
 use App\Models\Absensi;
 use App\Models\File;
 use App\Models\Pkl;
@@ -37,7 +39,7 @@ class AbsensiController extends Controller
         $guru = $this->absensiService->resolveCurrentGuru($user);
         $initialTab = $request->query('tab') === 'izin' ? 'izin' : 'rekap';
 
-        if (!$user || (!$guru && !$user->hasRole('admin'))) {
+        if (!$guru) {
             return Inertia::render('Guru/Presensi/Index', [
                 'initialTab' => $initialTab,
                 'presensiItems' => [],
@@ -148,7 +150,7 @@ class AbsensiController extends Controller
 
         $user = Auth::user();
         $guru = $this->absensiService->resolveCurrentGuru($user);
-        if (!$user || (!$guru && !$user->hasRole('admin'))) {
+        if (!$guru) {
             abort(403, 'Profil guru tidak ditemukan.');
         }
 
@@ -243,24 +245,14 @@ class AbsensiController extends Controller
         ]);
     }
 
-    public function decideIzin(Request $request): RedirectResponse
+    public function decideIzin(DecideIzinRequest $request): RedirectResponse
     {
         $guru = $this->absensiService->resolveCurrentGuru(Auth::user());
         if (!$guru) {
             abort(403, 'Profil guru tidak ditemukan.');
         }
 
-        $validated = $request->validate([
-            'absensi_ids' => ['required', 'array', 'min:1'],
-            'absensi_ids.*' => ['required', 'integer'],
-            'decision' => ['required', 'in:approved,rejected'],
-            'catatan_penolakan' => ['nullable', 'string', 'max:500'],
-        ], [
-            'absensi_ids.required' => 'Data pengajuan izin/sakit tidak valid.',
-            'decision.required' => 'Keputusan approval wajib dipilih.',
-            'decision.in' => 'Keputusan tidak valid.',
-            'catatan_penolakan.max' => 'Catatan penolakan maksimal 500 karakter.',
-        ]);
+        $validated = $request->validated();
 
         $ids = array_values(array_unique(array_map('intval', $validated['absensi_ids'])));
         $decision = $validated['decision'];
@@ -319,26 +311,14 @@ class AbsensiController extends Controller
         return redirect('/guru/presensi?tab=izin')->with('success', $msg);
     }
 
-    public function storeManualAlpa(Request $request): RedirectResponse
+    public function storeManualAlpa(StoreManualAlpaRequest $request): RedirectResponse
     {
         $guru = $this->absensiService->resolveCurrentGuru(Auth::user());
         if (!$guru) {
             abort(403, 'Profil guru tidak ditemukan.');
         }
 
-        $todayStr = Carbon::now(AbsensiService::TIMEZONE)->toDateString();
-
-        $validated = $request->validate([
-            'id_pkl' => ['required', 'integer', 'exists:pkl,id_pkl'],
-            'tanggal' => ['required', 'date', "before_or_equal:{$todayStr}"],
-            'catatan' => ['nullable', 'string', 'max:500'],
-        ], [
-            'id_pkl.required' => 'Pilih siswa bimbingan terlebih dahulu.',
-            'id_pkl.exists' => 'Data PKL siswa tidak ditemukan.',
-            'tanggal.required' => 'Tanggal ketidakhadiran wajib diisi.',
-            'tanggal.before_or_equal' => 'Penandaan Alpa manual tidak diperbolehkan untuk tanggal masa depan.',
-            'catatan.max' => 'Catatan maksimal 500 karakter.',
-        ]);
+        $validated = $request->validated();
 
         $pkl = Pkl::findOrFail((int) $validated['id_pkl']);
         if ((int) $pkl->id_guru !== (int) $guru->id_guru) {

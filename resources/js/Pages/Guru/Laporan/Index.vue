@@ -6,7 +6,6 @@ import GuruIcon from "@/Components/Guru/GuruIcon.vue";
 import GuruBadge from "@/Components/Guru/GuruBadge.vue";
 import GuruInfoBanner from "@/Components/Guru/GuruInfoBanner.vue";
 import GuruPagination from "@/Components/Guru/GuruPagination.vue";
-import { guruPrototypeState } from "@/Data/guruMockData";
 
 const props = defineProps({
     laporanItems: {
@@ -21,9 +20,7 @@ const selectedUploadStatus = ref("");
 const currentPage = ref(1);
 const perPage = 6;
 
-const sourceRows = computed(
-    () => props.laporanItems ?? guruPrototypeState.laporanList,
-);
+const sourceRows = computed(() => props.laporanItems ?? []);
 
 const companyOptions = computed(() =>
     Array.from(new Set(sourceRows.value.map((r) => r.perusahaan))).sort(),

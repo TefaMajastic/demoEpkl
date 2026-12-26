@@ -500,7 +500,7 @@ class GuruMasterDataTest extends TestCase
             );
     }
 
-    public function test_admin_login_redirects_to_guru_dashboard(): void
+    public function test_admin_login_redirects_to_bulk_upload_and_is_isolated_from_guru_and_siswa_routes(): void
     {
         $roleAdmin = Role::firstOrCreate(['role_name' => 'admin']);
         $admin = User::create([
@@ -513,6 +513,26 @@ class GuruMasterDataTest extends TestCase
         $this->post('/login', [
             'username' => $admin->username,
             'password' => 'password',
-        ])->assertRedirect('/guru/dashboard');
+        ])->assertRedirect(route('admin.dashboard'));
+
+        $this->actingAs($admin)
+            ->get('/admin')
+            ->assertRedirect('/admin/dashboard');
+
+        $this->actingAs($admin)
+            ->get('/dashboard')
+            ->assertRedirect(route('admin.dashboard'));
+
+        $this->actingAs($admin)
+            ->get('/guru/dashboard')
+            ->assertStatus(403);
+
+        $this->actingAs($admin)
+            ->get('/guru/antrean')
+            ->assertStatus(403);
+
+        $this->actingAs($admin)
+            ->get('/prapkl/validasi')
+            ->assertStatus(403);
     }
 }

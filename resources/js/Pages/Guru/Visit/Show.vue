@@ -4,7 +4,6 @@ import { Link, usePage } from "@inertiajs/vue3";
 import GuruLayout from "@/Layouts/GuruLayout.vue";
 import GuruToast from "@/Components/Guru/GuruToast.vue";
 import GuruInfoBanner from "@/Components/Guru/GuruInfoBanner.vue";
-import { guruPrototypeState } from "@/Data/guruMockData";
 
 const props = defineProps({
     visitId: {
@@ -26,14 +25,7 @@ const showSavedToast = ref(
     props.saved && !page.props.flash?.success,
 );
 
-const visit = computed(() => {
-    if (props.visitData) return props.visitData;
-    const id = Number(props.visitId);
-    return (
-        guruPrototypeState.visitList.find((v) => v.id === id) ||
-        guruPrototypeState.visitList[0]
-    );
-});
+const visit = computed(() => props.visitData ?? {});
 </script>
 
 <template>

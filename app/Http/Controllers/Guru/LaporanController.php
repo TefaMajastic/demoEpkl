@@ -30,7 +30,7 @@ class LaporanController extends Controller
         $user = Auth::user();
         $guru = $this->bimbinganService->resolveCurrentGuru($user);
 
-        if (!$user || (!$guru && !$user->hasRole('admin'))) {
+        if (!$guru) {
             return Inertia::render('Guru/Laporan/Index', [
                 'laporanItems' => [],
             ]);
@@ -84,7 +84,7 @@ class LaporanController extends Controller
     {
         $user = Auth::user();
         $guru = $this->bimbinganService->resolveCurrentGuru($user);
-        if (!$user || (!$guru && !$user->hasRole('admin'))) {
+        if (!$guru) {
             abort(403, 'Profil guru pembimbing tidak ditemukan.');
         }
 
@@ -101,7 +101,7 @@ class LaporanController extends Controller
             abort(403, 'Anda tidak memiliki akses ke laporan siswa di luar jurusan atau bimbingan Anda.');
         }
 
-        return [$guru ?? ($scopedPkl->guru ?? new Guru()), $scopedPkl];
+        return [$guru, $scopedPkl];
     }
 
     private function resolveScopedActiveFile(string $id): File

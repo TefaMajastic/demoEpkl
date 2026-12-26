@@ -7,7 +7,6 @@ import GuruInfoBanner from "@/Components/Guru/GuruInfoBanner.vue";
 import GuruModal from "@/Components/Guru/GuruModal.vue";
 import GuruToast from "@/Components/Guru/GuruToast.vue";
 import GuruIcon from "@/Components/Guru/GuruIcon.vue";
-import { guruPrototypeState } from "@/Data/guruMockData";
 
 const props = defineProps({
     laporanId: {
@@ -23,35 +22,13 @@ const props = defineProps({
 const pdfModalOpen = ref(false);
 const downloadToast = ref("");
 
-const laporan = computed(() => {
-    if (props.laporanData) return props.laporanData;
-    const id = Number(props.laporanId);
-    return (
-        guruPrototypeState.laporanList.find((l) => l.id === id) ||
-        guruPrototypeState.laporanList[0]
-    );
-});
+const laporan = computed(() => props.laporanData ?? {});
 
-const isLiveMode = computed(() => Boolean(props.laporanData));
-
-const assessmentHref = computed(() => {
-    if (isLiveMode.value) {
-        return `/guru/penilaian/${laporan.value.id}/edit`;
-    }
-    const matched = guruPrototypeState.penilaianList.find(
-        (p) => p.nis === laporan.value.nis,
-    );
-    return matched ? `/guru/penilaian/${matched.id}/edit` : "/guru/penilaian";
-});
-
-const triggerMockDownload = () => {
-    if (!laporan.value.fileName) return;
-    if (laporan.value.downloadUrl) {
-        window.location.href = laporan.value.downloadUrl;
-        return;
-    }
-    downloadToast.value = `Mengunduh berkas aktif "${laporan.value.fileName}" (${laporan.value.fileSize}).`;
-};
+const assessmentHref = computed(() =>
+    laporan.value.id
+        ? `/guru/penilaian/${laporan.value.id}/edit`
+        : "/guru/penilaian",
+);
 </script>
 
 <template>
@@ -156,18 +133,11 @@ const triggerMockDownload = () => {
                                 <p>{{ laporan.kelas }}</p>
                             </div>
                             <div class="pt-4 border-t border-[#E0E7ED]">
-                                <p
-                                    class="text-[12px] font-semibold text-[#263238]"
-                                >
+                                <p class="text-[12px] font-semibold text-[#263238]">
                                     SMK NEGERI 1 MAJALENGKA
                                 </p>
-                                <p
-                                    class="text-[12px] font-semibold text-[#263238]"
-                                >
+                                <p class="text-[12px] font-semibold text-[#263238]">
                                     TAHUN AKADEMIK 2026/2027
-                                </p>
-                                <p class="text-[9px] text-[#607D8B] mt-2">
-                                    DOKUMEN CONTOH • DATA DUMMY
                                 </p>
                             </div>
                         </div>
@@ -191,15 +161,6 @@ const triggerMockDownload = () => {
                             <GuruIcon name="download" :size="15" />
                             <span>Unduh PDF</span>
                         </a>
-                        <button
-                            v-else
-                            type="button"
-                            @click="triggerMockDownload"
-                            class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-[7px] bg-[#039BE5] text-white text-[12px] font-medium hover:bg-[#0277BD] transition"
-                        >
-                            <GuruIcon name="download" :size="15" />
-                            <span>Unduh PDF</span>
-                        </button>
                     </div>
                 </template>
 
@@ -350,14 +311,6 @@ const triggerMockDownload = () => {
                 >
                     Unduh PDF
                 </a>
-                <button
-                    v-else
-                    type="button"
-                    @click="triggerMockDownload"
-                    class="px-4 py-2 rounded-[7px] bg-[#039BE5] text-white text-[12px] font-medium hover:bg-[#0277BD]"
-                >
-                    Unduh PDF
-                </button>
             </template>
         </GuruModal>
     </GuruLayout>

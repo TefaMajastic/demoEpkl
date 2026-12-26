@@ -5,7 +5,6 @@ import GuruLayout from "@/Layouts/GuruLayout.vue";
 import GuruIcon from "@/Components/Guru/GuruIcon.vue";
 import GuruInfoBanner from "@/Components/Guru/GuruInfoBanner.vue";
 import GuruModal from "@/Components/Guru/GuruModal.vue";
-import { guruPrototypeState } from "@/Data/guruMockData";
 
 const props = defineProps({
     guruName: {
@@ -26,62 +25,23 @@ const props = defineProps({
     },
 });
 
-const isLiveMode = computed(() => props.companyOptions !== null);
-const displayGuruName = computed(
-    () => props.guruName ?? guruPrototypeState.profile.nama_guru,
-);
+const displayGuruName = computed(() => props.guruName ?? "Guru Pembimbing");
 
-const resolvedCompanyOptions = computed(() => {
-    if (isLiveMode.value) {
-        return props.companyOptions;
-    }
-
-    const map = new Map();
-    guruPrototypeState.students.forEach((s) => {
-        if (s.perusahaan && s.perusahaan !== "Belum ditetapkan") {
-            if (!map.has(s.perusahaan)) map.set(s.perusahaan, []);
-            map.get(s.perusahaan).push(s);
-        }
-    });
-
-    return Array.from(map.entries()).map(([name, students], idx) => ({
-        id_perusahaan: idx + 1,
-        name,
-        alamat: students[0]?.alamatPerusahaan ?? "-",
-        visited_today: guruPrototypeState.visitList.some(
-            (v) =>
-                v.perusahaan === name &&
-                v.tanggal === props.serverShortDate,
-        ),
-        students,
-    }));
-});
+const resolvedCompanyOptions = computed(() => props.companyOptions ?? []);
 
 const pickInitialCompanyId = () => {
-    if (isLiveMode.value) {
-        const firstUnvisited = resolvedCompanyOptions.value.find(
-            (c) => !c.visited_today,
-        );
-        return (
-            firstUnvisited?.id_perusahaan ??
-            resolvedCompanyOptions.value[0]?.id_perusahaan ??
-            null
-        );
-    }
-
+    const firstUnvisited = resolvedCompanyOptions.value.find(
+        (c) => !c.visited_today,
+    );
     return (
-        resolvedCompanyOptions.value[2]?.id_perusahaan ??
+        firstUnvisited?.id_perusahaan ??
         resolvedCompanyOptions.value[0]?.id_perusahaan ??
         null
     );
 };
 
 const selectedCompanyId = ref(pickInitialCompanyId());
-const catatan = ref(
-    isLiveMode.value
-        ? ""
-        : "Siswa menunjukkan peningkatan keterampilan troubleshooting. Perlu melengkapi dokumentasi kegiatan dan menyelesaikan revisi laporan sebelum evaluasi akhir.",
-);
+const catatan = ref("");
 const parafConfirmed = ref(false);
 const confirmOpen = ref(false);
 const submitting = ref(false);
@@ -132,61 +92,31 @@ const tryOpenConfirm = () => {
 };
 
 const submitVisit = () => {
-    if (isLiveMode.value) {
-        router.post(
-            "/guru/visit",
-            {
-                id_perusahaan: Number(selectedCompanyId.value),
-                catatan: catatan.value.trim(),
-                paraf_confirmed: parafConfirmed.value,
+    router.post(
+        "/guru/visit",
+        {
+            id_perusahaan: Number(selectedCompanyId.value),
+            catatan: catatan.value.trim(),
+            paraf_confirmed: parafConfirmed.value,
+        },
+        {
+            preserveScroll: true,
+            onStart: () => {
+                submitting.value = true;
             },
-            {
-                preserveScroll: true,
-                onStart: () => {
-                    submitting.value = true;
-                },
-                onFinish: () => {
-                    submitting.value = false;
-                    confirmOpen.value = false;
-                },
-                onError: (errors) => {
-                    validationError.value =
-                        errors.id_perusahaan ||
-                        errors.catatan ||
-                        errors.paraf_confirmed ||
-                        "Gagal menyimpan catatan monitoring visit.";
-                },
+            onFinish: () => {
+                submitting.value = false;
+                confirmOpen.value = false;
             },
-        );
-        return;
-    }
-
-    const newId =
-        Math.max(0, ...guruPrototypeState.visitList.map((v) => v.id)) + 1;
-    const studentListText = studentsAtCompany.value
-        .map((s) => s.nama)
-        .join(", ");
-    const primaryStudent = studentsAtCompany.value[0]
-        ? `${studentsAtCompany.value[0].nama} • ${studentsAtCompany.value[0].nis}`
-        : "Semua siswa di lokasi";
-    const text = catatan.value.trim();
-
-    guruPrototypeState.visitList.unshift({
-        id: newId,
-        tanggal: props.serverShortDate,
-        tanggalLengkap: props.serverDate,
-        perusahaan: selectedCompany.value,
-        siswaDisplay: studentListText || "—",
-        siswaPrimary: primaryStudent,
-        catatanSingkat: text.length > 68 ? `${text.slice(0, 68)}…` : text,
-        catatanLengkap: text,
-        parafGuru: "Tersimpan",
-        parafDetail: `${displayGuruName.value} • tersimpan ${props.serverShortDate}, 10.25`,
-        guru: displayGuruName.value,
-    });
-
-    confirmOpen.value = false;
-    router.visit(`/guru/visit/${newId}?saved=1`);
+            onError: (errors) => {
+                validationError.value =
+                    errors.id_perusahaan ||
+                    errors.catatan ||
+                    errors.paraf_confirmed ||
+                    "Gagal menyimpan catatan monitoring visit.";
+            },
+        },
+    );
 };
 </script>
 

@@ -25,6 +25,12 @@ const STATUS_TONE_MAP = {
     tersimpan: "green",
     lengkap: "green",
     terunggah: "green",
+    aktif: "green",
+    "aktif pkl": "green",
+    "mitra aktif": "green",
+    berhasil: "green",
+    "penempatan diperbarui": "green",
+    "revisi dikirim": "green",
 
     // Blue (#E1F5FE / #0277BD)
     "under review": "blue",
@@ -36,6 +42,8 @@ const STATUS_TONE_MAP = {
     "menunggu approval": "blue",
     revisi: "blue",
     "perlu perbaikan": "blue",
+    "dalam revisi": "blue",
+    "menunggu pemilihan perusahaan": "blue",
 
     // Amber (#FFF7E1 / #886400)
     pending: "amber",
@@ -47,6 +55,9 @@ const STATUS_TONE_MAP = {
     remedial: "amber",
     "akun aktif": "amber",
     "belum dinilai": "amber",
+    "perlu dialihkan": "amber",
+    "perlu penempatan ulang": "amber",
+    "perlu revisi": "amber",
 
     // Red (#FDEEEE / #D32F2F)
     rejected: "red",
@@ -55,6 +66,9 @@ const STATUS_TONE_MAP = {
     "tidak lulus": "red",
     "belum diunggah": "slate",
     "belum ditetapkan": "slate",
+    "tidak aktif": "slate",
+    "belum ada catatan": "slate",
+    nonaktif: "slate",
 };
 
 const resolvedTone = computed(() => {

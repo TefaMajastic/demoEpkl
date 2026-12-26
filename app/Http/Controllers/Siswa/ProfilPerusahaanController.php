@@ -7,9 +7,9 @@ use App\Models\File;
 use App\Models\PengajuanPerusahaan;
 use App\Models\Pkl;
 use App\Models\Siswa;
+use App\Services\Storage\S3UrlResolver;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -21,6 +21,10 @@ use Inertia\Response;
  */
 class ProfilPerusahaanController extends Controller
 {
+    public function __construct(private readonly S3UrlResolver $s3UrlResolver)
+    {
+    }
+
     /**
      * Mengambil konteks penempatan PKL aktif dan perusahaan siswa secara null-safe.
      *
@@ -84,7 +88,7 @@ class ProfilPerusahaanController extends Controller
      */
     private function resolveFileUrl(?File $file): ?string
     {
-        return app(\App\Services\AbsensiService::class)->resolveFileUrl($file);
+        return $this->s3UrlResolver->resolveFileUrl($file);
     }
 
     /**
