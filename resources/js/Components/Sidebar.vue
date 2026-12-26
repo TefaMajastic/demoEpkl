@@ -34,7 +34,7 @@ const handleOpenPresensi = (mode) => {
 
 <template>
     <aside
-        class="fixed inset-y-0 left-0 z-50 w-72 bg-white border-r flex flex-col transition-transform duration-300 ease-in-out md:translate-x-0 md:static md:inset-auto"
+        class="fixed inset-y-0 left-0 z-50 w-72 bg-white border-r flex flex-col transition-transform duration-300 ease-in-out md:translate-x-0 md:static md:inset-auto print:hidden"
         :class="isMobileOpen ? 'translate-x-0' : '-translate-x-full'"
     >
         <div class="flex items-center justify-between px-6 py-5">

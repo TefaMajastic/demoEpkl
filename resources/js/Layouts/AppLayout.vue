@@ -21,11 +21,11 @@ const handleOpenPresensi = (mode) => {
 </script>
 
 <template>
-    <div class="flex h-dvh bg-gray-100 overflow-hidden">
+    <div class="flex h-dvh bg-gray-100 overflow-hidden print:block print:h-auto print:overflow-visible print:bg-white">
         <!-- Overlay untuk mobile sidebar -->
         <div
             v-if="isSidebarOpen"
-            class="fixed inset-0 bg-black bg-opacity-50 z-40 md:hidden"
+            class="fixed inset-0 bg-black bg-opacity-50 z-40 md:hidden print:hidden"
             @click="isSidebarOpen = false"
         ></div>
 
@@ -37,9 +37,9 @@ const handleOpenPresensi = (mode) => {
             @openPresensi="handleOpenPresensi"
         />
 
-        <div class="flex-1 min-w-0 flex flex-col h-dvh overflow-hidden">
+        <div class="flex-1 min-w-0 flex flex-col h-dvh overflow-hidden print:block print:h-auto print:overflow-visible">
             <header
-                class="bg-white shadow-sm h-16 shrink-0 flex items-center px-4 md:hidden z-30 relative"
+                class="bg-white shadow-sm h-16 shrink-0 flex items-center px-4 md:hidden z-30 relative print:hidden"
             >
                 <button
                     @click="isSidebarOpen = true"
@@ -64,17 +64,17 @@ const handleOpenPresensi = (mode) => {
             </header>
 
             <main
-                class="flex-1 overflow-x-hidden overflow-y-auto bg-gray-50 p-4 md:p-8"
+                class="flex-1 overflow-x-hidden overflow-y-auto bg-gray-50 p-4 md:p-8 print:overflow-visible print:bg-white print:p-0"
             >
                 <div
                     v-if="page.props.flash?.success"
-                    class="max-w-7xl mx-auto mb-4 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800"
+                    class="max-w-7xl mx-auto mb-4 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800 print:hidden"
                 >
                     {{ page.props.flash.success }}
                 </div>
                 <div
                     v-if="page.props.flash?.error"
-                    class="max-w-7xl mx-auto mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-800"
+                    class="max-w-7xl mx-auto mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-800 print:hidden"
                 >
                     {{ page.props.flash.error }}
                 </div>

@@ -12,6 +12,7 @@ import { computed } from "vue";
 import AuthenticatedLayout from "@/Layouts/AppLayout.vue";
 import { Head, Link } from "@inertiajs/vue3";
 import Icon from "@/Components/Icon.vue";
+import PklInitialSetupCard from "./Partials/PklInitialSetupCard.vue";
 
 // =========================================================================
 // 1. PROPS DARI BACKEND INERTIA (ZERO LOADING DELAY)
@@ -66,6 +67,13 @@ const mapEmbedUrl = computed(() => {
                 </Link>
             </div>
 
+            <PklInitialSetupCard
+                v-if="dashboardData?.has_penempatan && dashboardData?.perusahaan"
+                :jadwal-kerja="dashboardData.jadwal_kerja || {}"
+                :koordinat-usulan="dashboardData.perusahaan.koordinat_usulan || {}"
+                :nama-perusahaan="dashboardData.perusahaan.nama"
+            />
+
             <!-- ============================================================= -->
             <!-- SECTION 2: GRID KONTEN UTAMA                                  -->
             <!-- ============================================================= -->
@@ -112,12 +120,12 @@ const mapEmbedUrl = computed(() => {
                                     </h2>
                                     
                                     <!-- Nama Mentor Lapangan Industri -->
-                                    <p class="text-gray-600 flex items-center gap-1.5 font-medium">
+                                    <p class="text-gray-600 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-sm font-medium">
                                         <Icon
                                             name="info/peapol"
                                             class="h-4 w-4 text-[#039BE5] flex-shrink-0"
                                         />
-                                        <span>Mentor :</span>
+                                        <span class="whitespace-nowrap shrink-0">Mentor:</span>
                                         <span class="text-gray-900 font-semibold">
                                             {{ dashboardData.mentor?.nama || 'Belum ditentukan' }}
                                         </span>
@@ -132,12 +140,18 @@ const mapEmbedUrl = computed(() => {
                                     </p>
                                 </div>
 
-                                <!-- Bidang Usaha Perusahaan -->
-                                <div>
+                                <!-- Bidang Usaha & Jadwal Kerja -->
+                                <div class="flex flex-wrap items-center gap-2">
                                     <span
                                         class="inline-block bg-sky-50 text-[#039BE5] border border-sky-100 text-xs font-bold px-3 py-1 rounded-md uppercase tracking-wider"
                                     >
                                         {{ dashboardData.perusahaan.bidang_usaha }}
+                                    </span>
+                                    <span
+                                        v-if="dashboardData.jadwal_kerja?.is_configured"
+                                        class="inline-block bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-semibold px-3 py-1 rounded-md"
+                                    >
+                                        Jadwal: {{ dashboardData.jadwal_kerja.hari_kerja_label }}<template v-if="dashboardData.jadwal_kerja.jam_masuk && dashboardData.jadwal_kerja.jam_pulang"> ({{ dashboardData.jadwal_kerja.jam_masuk }}–{{ dashboardData.jadwal_kerja.jam_pulang }})</template>
                                     </span>
                                 </div>
 

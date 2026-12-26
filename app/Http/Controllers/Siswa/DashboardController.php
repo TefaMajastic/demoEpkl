@@ -97,6 +97,20 @@ class DashboardController extends Controller
                     'longitude' => $longitude,
                     'google_maps_url' => $googleMapsUrl,
                     'map_embed_url' => $mapEmbedUrl,
+                    'koordinat_usulan' => [
+                        'has_confirmed_coords' => $latitude !== null && $longitude !== null,
+                        'status' => $perusahaan->usulan_koordinat_status,
+                        'latitude' => $perusahaan->usulan_latitude !== null ? (float) $perusahaan->usulan_latitude : null,
+                        'longitude' => $perusahaan->usulan_longitude !== null ? (float) $perusahaan->usulan_longitude : null,
+                        'catatan' => $perusahaan->usulan_koordinat_catatan,
+                    ],
+                ],
+                'jadwal_kerja' => [
+                    'is_configured' => $pkl ? $pkl->hasConfiguredWorkSchedule() : false,
+                    'hari_kerja' => $pkl ? $pkl->getEffectiveWorkDays() : \App\Models\Pkl::DEFAULT_WORK_DAYS,
+                    'hari_kerja_label' => $pkl ? $pkl->formatWorkDaysLabel() : 'Senin–Jumat',
+                    'jam_masuk' => $pkl?->jam_masuk_jadwal,
+                    'jam_pulang' => $pkl?->jam_pulang_jadwal,
                 ],
                 'mentor' => [
                     'nama' => $pembimbing?->nama_pembimbing ?? 'Belum ditentukan',

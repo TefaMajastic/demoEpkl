@@ -24,6 +24,7 @@ use App\Http\Controllers\Siswa\ProfilPerusahaanController;
 use App\Http\Controllers\Siswa\PenilaianController;
 use App\Http\Controllers\Siswa\SiswaBimbinganController;
 use App\Http\Controllers\Siswa\JadwalController;
+use App\Http\Controllers\Siswa\SetupPklController;
 use App\Http\Controllers\Admin\AdminBulkUploadController;
 use App\Http\Controllers\Admin\AdminDashboardController;
 use App\Http\Controllers\Admin\AdminGuruController;
@@ -261,6 +262,10 @@ Route::middleware(['auth:sanctum'])->group(function () {
 
         // Halaman Antarmuka Dashboard Utama Siswa (Inertia Props DSH-01)
         Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+        Route::post('/setup-pkl/jadwal-kerja', [SetupPklController::class, 'storeJadwalKerja'])
+            ->name('setup-pkl.jadwal-kerja');
+        Route::post('/setup-pkl/koordinat', [SetupPklController::class, 'proposeKoordinat'])
+            ->name('setup-pkl.koordinat');
 
     // --- BAGIAN PROFIL ---
     // Tampilan Profil Utama (Gunakan file Index.vue di folder Student/Profile)
@@ -285,6 +290,7 @@ Route::middleware(['auth:sanctum'])->group(function () {
     // ----------------------
 
     Route::get('/journal', [JurnalController::class, 'index'])->name('journal.index');
+    Route::get('/journal/print', [JurnalController::class, 'print'])->name('journal.print');
     Route::post('/journal', [JurnalController::class, 'store'])->name('journal.store');
     Route::put('/journal/{id_jurnal}', [JurnalController::class, 'update'])->name('journal.update');
 

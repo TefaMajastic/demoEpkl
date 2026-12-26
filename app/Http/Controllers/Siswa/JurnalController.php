@@ -203,6 +203,107 @@ class JurnalController extends Controller
             ->with('success', 'Jurnal harian berhasil dikoreksi.');
     }
 
+    /**
+     * Halaman cetak standalone rekapitulasi logbook jurnal PKL siswa (UC-JRN-05).
+     * Otomatis menyusun baris kosong pada hari kerja siswa yang belum diisi.
+     */
+    public function print(Request $request): Response
+    {
+        $now = Carbon::now(self::TIMEZONE);
+        $todayIso = $now->toDateString();
+        $context = $this->resolveActiveContext();
+        $pkl = $context['pkl'];
+        $periode = $context['periode'];
+
+        if (! $pkl) {
+            abort(404, 'Data PKL aktif tidak ditemukan.');
+        }
+
+        $pkl->loadMissing([
+            'guru',
+            'pembimbingPerusahaan',
+            'pengajuanPerusahaan.perusahaan',
+            'pengajuanPerusahaan.prapkl.siswa.jurusan',
+        ]);
+
+        $daftarMinggu = $this->jurnalService->resolveWeeksForPkl($pkl, $periode);
+        $totalMinggu = count($daftarMinggu);
+        $defaultMinggu = $this->jurnalService->resolveWeekNumberForDate($daftarMinggu, $todayIso);
+        $requestedMinggu = (int) $request->query('minggu', $defaultMinggu);
+        $mingguAktif = ($requestedMinggu >= 1 && $requestedMinggu <= $totalMinggu)
+            ? $requestedMinggu
+            : $defaultMinggu;
+        $selectedWeek = $daftarMinggu[$mingguAktif - 1];
+
+        $entriesByDate = JurnalHarian::query()
+            ->where('id_pkl', $pkl->id_pkl)
+            ->whereDate('tanggal', '>=', $selectedWeek['tanggal_mulai'])
+            ->whereDate('tanggal', '<=', $selectedWeek['tanggal_selesai'])
+            ->orderBy('tanggal')
+            ->get()
+            ->keyBy(fn (JurnalHarian $item) => Carbon::parse($item->tanggal)->toDateString());
+
+        $workDays = $pkl->getEffectiveWorkDays();
+        $weekStart = Carbon::parse($selectedWeek['tanggal_mulai'], self::TIMEZONE)->startOfDay();
+        $weekEnd = Carbon::parse($selectedWeek['tanggal_selesai'], self::TIMEZONE)->startOfDay();
+        $todayEnd = $now->copy()->startOfDay();
+        $effectiveEnd = $weekEnd->gt($todayEnd) ? $todayEnd : $weekEnd;
+
+        $printRows = [];
+        for ($cursor = $weekStart->copy(); $cursor->lte($weekEnd); $cursor->addDay()) {
+            $iso = $cursor->toDateString();
+            /** @var JurnalHarian|null $entry */
+            $entry = $entriesByDate->get($iso);
+            $dayLabel = $cursor->copy()->locale('id')->translatedFormat('l, d M Y');
+
+            if ($entry) {
+                $printRows[] = [
+                    'tanggal_iso' => $iso,
+                    'tanggal_label' => $dayLabel,
+                    'kegiatan' => $entry->kegiatan,
+                    'catatan' => $entry->catatan,
+                    'status_label' => JurnalService::mapGuruParafStatus($entry->status),
+                    'is_edited' => JurnalService::isEdited($entry),
+                    'is_empty' => false,
+                ];
+                continue;
+            }
+
+            if (in_array($cursor->dayOfWeekIso, $workDays, true) && $cursor->lte($effectiveEnd)) {
+                $printRows[] = [
+                    'tanggal_iso' => $iso,
+                    'tanggal_label' => $dayLabel,
+                    'kegiatan' => '',
+                    'catatan' => null,
+                    'status_label' => '—',
+                    'is_edited' => false,
+                    'is_empty' => true,
+                ];
+            }
+        }
+
+        $siswa = $pkl->pengajuanPerusahaan?->prapkl?->siswa;
+        $perusahaan = $pkl->pengajuanPerusahaan?->perusahaan;
+
+        return Inertia::render('Student/Jurnal/Print', [
+            'mingguAktif' => $mingguAktif,
+            'weekMeta' => $selectedWeek,
+            'daftarMinggu' => $daftarMinggu,
+            'printedAt' => $now->copy()->locale('id')->translatedFormat('d F Y, H:i') . ' WIB',
+            'meta' => [
+                'nama_siswa' => $siswa?->nama_lengkap ?? 'Siswa',
+                'nis' => $siswa?->nis ?? '-',
+                'kelas' => $siswa?->kelas_siswa ?? '-',
+                'jurusan' => $siswa?->jurusan?->nama_jurusan ?? '-',
+                'perusahaan' => $perusahaan?->nama_perusahaan ?? '-',
+                'pembimbing_dudi' => $pkl->pembimbingPerusahaan?->nama_pembimbing ?? 'Pembimbing Industri',
+                'guru_pembimbing' => $pkl->guru?->nama_guru ?? '-',
+                'hari_kerja_label' => $pkl->formatWorkDaysLabel(),
+            ],
+            'rows' => $printRows,
+        ]);
+    }
+
     private function requireActivePkl(): Pkl
     {
         $pkl = $this->resolveActiveContext()['pkl'];

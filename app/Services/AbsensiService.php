@@ -10,6 +10,7 @@ use App\Models\Perusahaan;
 use App\Models\Pkl;
 use App\Models\Siswa;
 use App\Models\User;
+use App\Services\Storage\S3UrlResolver;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Storage;
@@ -26,6 +27,13 @@ class AbsensiService
     public const PATH_PREFIX_DATANG = 'absensi-datang/';
     public const PATH_PREFIX_PULANG = 'absensi-pulang/';
     public const PATH_PREFIX_IZIN = 'surat-izin/';
+
+    private readonly S3UrlResolver $s3UrlResolver;
+
+    public function __construct(?S3UrlResolver $s3UrlResolver = null)
+    {
+        $this->s3UrlResolver = $s3UrlResolver ?? new S3UrlResolver();
+    }
 
     public function resolveStudentActivePkl(?User $user): ?Pkl
     {
@@ -93,83 +101,12 @@ class AbsensiService
 
     public function resolveStorageDisk(): string
     {
-        if (config('filesystems.default') === 'public') {
-            return 'public';
-        }
-
-        $s3Config = config('filesystems.disks.s3', []);
-
-        if (!empty($s3Config['key']) && !empty($s3Config['secret']) && !empty($s3Config['bucket'])) {
-            return 's3';
-        }
-
-        return 'public';
+        return $this->s3UrlResolver->resolveStorageDisk();
     }
 
     public function resolveFileUrl(?File $file): ?string
     {
-        if (!$file || empty($file->path)) {
-            return null;
-        }
-
-        $disk = $file->storage_disk ?: 'public';
-
-        return $this->resolvePathUrl($disk, $file->path);
-    }
-
-    /**
-     * Resolve public/temporary download URL without assuming localhost:9000 outside Docker MinIO.
-     */
-    public function resolvePathUrl(string $disk, string $path): ?string
-    {
-        if ($path === '') {
-            return null;
-        }
-
-        if ($disk === 's3') {
-            $diskConfig = config('filesystems.disks.s3', []);
-            $publicEndpoint = trim((string) ($diskConfig['public_endpoint'] ?? ''));
-            $configuredEndpoint = trim((string) ($diskConfig['endpoint'] ?? ''));
-
-            if ($publicEndpoint !== '') {
-                $diskConfig['endpoint'] = $publicEndpoint;
-
-                return Storage::build($diskConfig)->temporaryUrl($path, now()->addMinutes(120));
-            }
-
-            // Di Docker Compose lokal, host internal "minio" perlu diarahkan ke host browser.
-            $parsedHost = strtolower((string) parse_url($configuredEndpoint, PHP_URL_HOST));
-            if ($parsedHost === 'minio') {
-                $host = request() ? request()->getHost() : 'localhost';
-                $diskConfig['endpoint'] = 'http://' . $host . ':9000';
-
-                return Storage::build($diskConfig)->temporaryUrl($path, now()->addMinutes(120));
-            }
-
-            if (!empty($diskConfig['url'])) {
-                return Storage::build($diskConfig)->url($path);
-            }
-
-            if (!empty($diskConfig['key']) && !empty($diskConfig['bucket'])) {
-                return Storage::build($diskConfig)->temporaryUrl($path, now()->addMinutes(120));
-            }
-
-            return null;
-        }
-
-        if ($disk === 'public') {
-            try {
-                return Storage::disk('public')->url($path);
-            } catch (\Throwable) {
-                return asset('storage/' . ltrim($path, '/'));
-            }
-        }
-
-        try {
-            return Storage::disk($disk)->temporaryUrl($path, now()->addMinutes(120));
-        } catch (\Throwable) {
-            return Storage::disk($disk)->url($path);
-        }
+        return $this->s3UrlResolver->resolveFileUrl($file);
     }
 
     public function deleteFileIfOrphaned(File $fileRecord): void
@@ -253,6 +190,9 @@ class AbsensiService
                 $state = 'can_checkout';
             } elseif ($statusLower === 'masuk' && !empty($todayRecord->jam_pulang)) {
                 $state = 'completed';
+            } elseif ($todayRecord->status_approval_izin_sakit === 'rejected') {
+                // Izin/sakit hari ini ditolak guru -> siswa boleh beralih Check-In hadir fisik atau mengajukan ulang.
+                $state = 'can_checkin';
             } else {
                 $state = 'blocked_by_status';
             }

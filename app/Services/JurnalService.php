@@ -147,7 +147,7 @@ class JurnalService
         $nowWib = Carbon::now(AbsensiService::TIMEZONE);
         $todayIso = $nowWib->toDateString();
 
-        if (!$guru && (!$user || !$user->hasRole('admin'))) {
+        if (!$guru) {
             return [
                 'jurnalItems' => [],
                 'studentSchedules' => [],
@@ -188,6 +188,8 @@ class JurnalService
                 'perusahaan' => $perusahaan?->nama_perusahaan ?? 'Belum ditetapkan',
                 'pembimbingDudi' => $pkl->pembimbingPerusahaan?->nama_pembimbing ?? 'Pembimbing Industri',
                 'guruNama' => $pkl->guru?->nama_guru ?? '-',
+                'workDays' => $pkl->getEffectiveWorkDays(),
+                'workDaysLabel' => $pkl->formatWorkDaysLabel(),
                 'currentWeekKey' => 'Minggu ' . $this->resolveWeekNumberForDate($weeks, $todayIso),
                 'weeks' => $weeks,
             ];

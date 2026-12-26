@@ -438,7 +438,9 @@ const simpan = () => {
     });
 };
 
-const cetak = () => window.print();
+const cetak = () => {
+    router.visit(route("journal.print", { minggu: selectedMinggu.value }));
+};
 
 const canEdit = (row) => {
     const status = String(row.status ?? "")
