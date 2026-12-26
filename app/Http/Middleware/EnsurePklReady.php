@@ -26,7 +26,10 @@ class EnsurePklReady
         // 1. Pastikan yang login adalah siswa
         if (!$user || !$user->hasRole('siswa')) {
             // Jika role lain mencoba masuk ke area PKL siswa, tendang ke login atau dashboard masing-masing
-            if ($user && ($user->hasRole('guru') || $user->hasRole('kaprodi') || $user->hasRole('admin'))) {
+            if ($user && $user->hasRole('admin')) {
+                return redirect()->route('admin.dashboard');
+            }
+            if ($user && ($user->hasRole('guru') || $user->hasRole('kaprodi'))) {
                 return redirect('/guru/dashboard');
             }
             if ($user && $user->hasRole('pembimbing_dudi')) {

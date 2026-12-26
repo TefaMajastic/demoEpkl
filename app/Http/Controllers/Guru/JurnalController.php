@@ -39,7 +39,7 @@ class JurnalController extends Controller
     {
         $user = Auth::user();
         $guru = $this->bimbinganService->resolveCurrentGuru($user);
-        if (!$user || (!$guru && !$user->hasRole('admin'))) {
+        if (!$guru) {
             abort(403, 'Profil guru pembimbing tidak ditemukan.');
         }
 

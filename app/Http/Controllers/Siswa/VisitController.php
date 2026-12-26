@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\PengajuanPerusahaan;
 use App\Models\Perusahaan;
 use App\Models\Pkl;
+use App\Models\RiwayatPengalihanPembimbing;
 use App\Models\Siswa;
 use App\Models\Visit;
 use App\Services\AbsensiService;
@@ -82,9 +83,10 @@ class VisitController extends Controller
         $riwayatVisit = [];
 
         if ($perusahaan) {
+            $allowedGuruIds = $this->resolveAllowedGuruIdsForPkl($pkl);
             $riwayatVisit = Visit::with(['guru', 'perusahaan'])
                 ->where('id_perusahaan', $perusahaan->id_perusahaan)
-                ->when($pkl?->id_guru, fn ($q, $idGuru) => $q->where('id_guru', $idGuru))
+                ->when(!empty($allowedGuruIds), fn ($q) => $q->whereIn('id_guru', $allowedGuruIds))
                 ->orderBy('tanggal_visit', 'desc')
                 ->orderBy('id_visit', 'desc')
                 ->get()
@@ -143,8 +145,9 @@ class VisitController extends Controller
             abort(404, 'Catatan kunjungan tidak ditemukan.');
         }
 
+        $allowedGuruIds = $this->resolveAllowedGuruIdsForPkl($pkl);
         $matchesPerusahaan = $perusahaan && (int) $visit->id_perusahaan === (int) $perusahaan->id_perusahaan;
-        $matchesGuru = !$pkl?->id_guru || (int) $visit->id_guru === (int) $pkl->id_guru;
+        $matchesGuru = empty($allowedGuruIds) || in_array((int) $visit->id_guru, $allowedGuruIds, true);
 
         if (!$matchesPerusahaan || !$matchesGuru) {
             abort(403, 'Akses ditolak. Anda tidak memiliki akses ke catatan kunjungan pembimbing atau perusahaan lain.');
@@ -170,6 +173,32 @@ class VisitController extends Controller
                 ] : null,
             ],
         ]);
+    }
+
+    /**
+     * Mengambil guru pembimbing aktif saat ini ditambah guru pembimbing lama dari riwayat pengalihan
+     * agar siswa tetap dapat membaca catatan visit guru sebelumnya setelah dialihkan oleh Admin.
+     *
+     * @return array<int, int>
+     */
+    private function resolveAllowedGuruIdsForPkl(?Pkl $pkl): array
+    {
+        if (!$pkl) {
+            return [];
+        }
+
+        $ids = [];
+        if ($pkl->id_guru) {
+            $ids[] = (int) $pkl->id_guru;
+        }
+
+        $previousIds = RiwayatPengalihanPembimbing::where('id_pkl', $pkl->id_pkl)
+            ->pluck('id_guru_lama')
+            ->filter()
+            ->map(fn ($id) => (int) $id)
+            ->all();
+
+        return array_values(array_unique(array_merge($ids, $previousIds)));
     }
 }
 

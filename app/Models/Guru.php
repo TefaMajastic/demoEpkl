@@ -18,6 +18,7 @@ class Guru extends Model
         'jabatan',
         'id_jurusan',
         'status',
+        'alasan_nonaktif',
     ];
 
     public function user()

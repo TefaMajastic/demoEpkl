@@ -34,7 +34,7 @@ class SiswaController extends Controller
 
         $periodeOptions = $this->bimbinganService->getPeriodeOptions();
 
-        if (!$user || (!$guru && !$user->hasRole('admin'))) {
+        if (!$guru) {
             return Inertia::render('Guru/Siswa/Index', [
                 'initialStatus' => $initialStatus,
                 'selectedPeriodeId' => $selectedPeriodeId,
@@ -63,7 +63,7 @@ class SiswaController extends Controller
     {
         $user = Auth::user();
         $guru = $this->bimbinganService->resolveCurrentGuru($user);
-        if (!$user || (!$guru && !$user->hasRole('admin'))) {
+        if (!$guru) {
             abort(403, 'Profil guru pembimbing tidak ditemukan.');
         }
 
@@ -81,12 +81,7 @@ class SiswaController extends Controller
         }
 
         $perusahaanId = $scopedPkl->pengajuanPerusahaan?->id_perusahaan;
-        $visitsGrouped = $guru
-            ? $this->bimbinganService->getVisitsGroupedByPerusahaan($guru, collect([$scopedPkl]))
-            : $this->bimbinganService->getVisitsGroupedByPerusahaan(
-                $scopedPkl->guru ?? new \App\Models\Guru(),
-                collect([$scopedPkl])
-            );
+        $visitsGrouped = $this->bimbinganService->getVisitsGroupedByPerusahaan($guru, collect([$scopedPkl]));
         $visitsForPerusahaan = $perusahaanId
             ? ($visitsGrouped->get($perusahaanId) ?? collect())
             : collect();

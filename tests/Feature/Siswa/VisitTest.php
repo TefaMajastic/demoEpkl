@@ -9,6 +9,7 @@ use App\Models\PeriodePkl;
 use App\Models\Perusahaan;
 use App\Models\Pkl;
 use App\Models\PraPkl;
+use App\Models\RiwayatPengalihanPembimbing;
 use App\Models\Role;
 use App\Models\Siswa;
 use App\Models\User;
@@ -121,7 +122,7 @@ class VisitTest extends TestCase
             'tanggal_respon' => '2026-07-03',
         ]);
 
-        Pkl::create([
+        $pkl = Pkl::create([
             'id_pengajuan' => $pengajuan->id_pengajuan,
             'id_guru' => $guruA['guru']->id_guru,
             'id_pembimbing' => $pembimbing->id_pembimbing,
@@ -136,6 +137,7 @@ class VisitTest extends TestCase
             'guruB' => $guruB,
             'companyA' => $companyA,
             'companyB' => $companyB,
+            'pkl' => $pkl,
         ];
     }
 
@@ -212,5 +214,72 @@ class VisitTest extends TestCase
         $this->actingAs($fixtures['userSiswa'])
             ->get('/visit/999999')
             ->assertStatus(404);
+    }
+
+    public function test_student_retains_previous_guru_visits_after_reassignment_only(): void
+    {
+        $fixtures = $this->seedStudentVisitFixtures();
+
+        $roleGuru = Role::firstOrCreate(['role_name' => 'guru']);
+        $userGuruC = User::create([
+            'username' => 'guru_sv_c_' . uniqid(),
+            'password' => Hash::make('password'),
+            'is_active' => true,
+        ]);
+        $userGuruC->roles()->attach($roleGuru->id_role);
+        $guruC = Guru::create([
+            'id_user' => $userGuruC->id_user,
+            'nomor_induk_kepegawaian' => '19880101201501' . rand(1000, 9999),
+            'nama_guru' => 'Bapak Guru C',
+            'jabatan' => 'Guru Pembimbing',
+            'status' => 'aktif',
+        ]);
+
+        $visitOldGuru = Visit::create([
+            'id_perusahaan' => $fixtures['companyA']->id_perusahaan,
+            'id_guru' => $fixtures['guruA']['guru']->id_guru,
+            'tanggal_visit' => '2026-12-10',
+            'catatan' => 'Visit sebelum pengalihan pembimbing.',
+            'created_at' => now(),
+        ]);
+
+        // Alihkan PKL dari guruA ke guruB dan catat riwayatnya
+        $fixtures['pkl']->update(['id_guru' => $fixtures['guruB']['guru']->id_guru]);
+        RiwayatPengalihanPembimbing::create([
+            'id_pkl' => $fixtures['pkl']->id_pkl,
+            'id_guru_lama' => $fixtures['guruA']['guru']->id_guru,
+            'id_guru_baru' => $fixtures['guruB']['guru']->id_guru,
+            'alasan' => 'Penyesuaian beban bimbingan',
+        ]);
+
+        $visitNewGuru = Visit::create([
+            'id_perusahaan' => $fixtures['companyA']->id_perusahaan,
+            'id_guru' => $fixtures['guruB']['guru']->id_guru,
+            'tanggal_visit' => '2026-12-20',
+            'catatan' => 'Visit setelah pengalihan pembimbing.',
+            'created_at' => now(),
+        ]);
+
+        $visitUnrelatedGuru = Visit::create([
+            'id_perusahaan' => $fixtures['companyA']->id_perusahaan,
+            'id_guru' => $guruC->id_guru,
+            'tanggal_visit' => '2026-12-21',
+            'catatan' => 'Visit guru tidak terkait.',
+            'created_at' => now(),
+        ]);
+
+        $this->actingAs($fixtures['userSiswa'])
+            ->get('/visit')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Student/Visit/Index')
+                ->has('riwayatVisit', 2)
+                ->where('riwayatVisit.0.id_visit', $visitNewGuru->id_visit)
+                ->where('riwayatVisit.1.id_visit', $visitOldGuru->id_visit)
+            );
+
+        $this->actingAs($fixtures['userSiswa'])->get("/visit/{$visitOldGuru->id_visit}")->assertOk();
+        $this->actingAs($fixtures['userSiswa'])->get("/visit/{$visitNewGuru->id_visit}")->assertOk();
+        $this->actingAs($fixtures['userSiswa'])->get("/visit/{$visitUnrelatedGuru->id_visit}")->assertStatus(403);
     }
 }

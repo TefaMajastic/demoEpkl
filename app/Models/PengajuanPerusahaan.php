@@ -14,6 +14,7 @@ class PengajuanPerusahaan extends Model
         'id_perusahaan',
         'approved_by_kaprodi',
         'status_approval',
+        'status_penempatan_admin',
         'catatan',
         'tanggal_pengajuan',
         'tanggal_respon'

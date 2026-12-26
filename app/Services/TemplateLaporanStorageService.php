@@ -2,9 +2,12 @@
 
 namespace App\Services;
 
-use Illuminate\Filesystem\AwsS3V3Adapter;
+use App\Services\Storage\S3UrlResolver;
 use Illuminate\Filesystem\FilesystemAdapter;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use InvalidArgumentException;
 
 /**
  * Mengelola pembacaan file template & aturan penulisan laporan PKL dari folder khusus di MinIO/Storage
@@ -24,6 +27,13 @@ class TemplateLaporanStorageService
         'isi_laporan' => 'Isi Laporan PKL',
     ];
 
+    private readonly S3UrlResolver $s3UrlResolver;
+
+    public function __construct(?S3UrlResolver $s3UrlResolver = null)
+    {
+        $this->s3UrlResolver = $s3UrlResolver ?? new S3UrlResolver();
+    }
+
     /**
      * Mengambil metadata & URL unduhan sementara untuk 3 slot template laporan dari MinIO/Storage.
      *
@@ -40,6 +50,54 @@ class TemplateLaporanStorageService
         }
 
         return $templates;
+    }
+
+    /**
+     * Mengunggah / mengganti file PDF aktif pada salah satu dari 3 slot template laporan.
+     *
+     * @return array<string, mixed>|null
+     */
+    public function uploadSlot(string $slot, UploadedFile $file): ?array
+    {
+        if (! isset(self::SLOT_PREFIXES[$slot])) {
+            throw new InvalidArgumentException("Slot template tidak dikenal: {$slot}");
+        }
+
+        $diskName = $this->resolveDisk();
+        $disk = Storage::disk($diskName);
+        $prefix = self::SLOT_PREFIXES[$slot];
+
+        $baseName = pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME);
+        $slug = Str::slug($baseName ?: $slot) ?: $slot;
+        $targetFileName = $slug . '-' . now()->format('YmdHis') . '.pdf';
+
+        $oldFiles = $disk->files($prefix);
+        $storedPath = $disk->putFileAs($prefix, $file, $targetFileName);
+
+        foreach ($oldFiles as $oldPath) {
+            if ($oldPath !== $storedPath) {
+                $disk->delete($oldPath);
+            }
+        }
+
+        return $this->resolveSlotTemplate($disk, $diskName, $slot, $prefix);
+    }
+
+    /**
+     * Menghapus seluruh file PDF aktif pada slot template laporan tertentu.
+     */
+    public function deleteSlot(string $slot): void
+    {
+        if (! isset(self::SLOT_PREFIXES[$slot])) {
+            throw new InvalidArgumentException("Slot template tidak dikenal: {$slot}");
+        }
+
+        $disk = Storage::disk($this->resolveDisk());
+        $prefix = self::SLOT_PREFIXES[$slot];
+
+        foreach ($disk->files($prefix) as $existingPath) {
+            $disk->delete($existingPath);
+        }
     }
 
     /**
@@ -88,20 +146,7 @@ class TemplateLaporanStorageService
 
     private function resolveFileUrl(FilesystemAdapter $disk, string $diskName, string $path): string
     {
-        if ($diskName === 's3' && $disk instanceof AwsS3V3Adapter) {
-            $resolved = app(AbsensiService::class)->resolvePathUrl('s3', $path);
-            if ($resolved) {
-                return $resolved;
-            }
-
-            return $disk->temporaryUrl($path, now()->addMinutes(120));
-        }
-
-        try {
-            return $disk->temporaryUrl($path, now()->addMinutes(120));
-        } catch (\Throwable) {
-            return $disk->url($path);
-        }
+        return $this->s3UrlResolver->resolveDiskInstanceUrl($disk, $diskName, $path);
     }
 
     private function formatSize(int $bytes): string

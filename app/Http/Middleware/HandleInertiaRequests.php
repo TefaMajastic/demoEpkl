@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Services\AbsensiService;
+use App\Services\Admin\AdminActivityLogger;
 use App\Services\GuruBimbinganService;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
@@ -40,7 +41,8 @@ class HandleInertiaRequests extends Middleware
             $user->loadMissing(['roles', 'guru.jurusan', 'siswa.jurusan']);
         }
 
-        $isPortalGuru = $user && ($user->hasRole('guru') || $user->hasRole('kaprodi') || $user->hasRole('admin'));
+        $isPortalGuru = $user && ($user->hasRole('guru') || $user->hasRole('kaprodi'));
+        $isPortalAdmin = $user && $user->hasRole('admin');
 
         return [
             ...parent::share($request),
@@ -55,6 +57,9 @@ class HandleInertiaRequests extends Middleware
                     'pendingIzinCount' => $this->absensiService->resolveGuruPendingIzinCount($user),
                     'notifications' => app(GuruBimbinganService::class)->buildNotificationFeed($user),
                 ]
+                : null,
+            'adminNavAlerts' => fn () => $isPortalAdmin
+                ? app(AdminActivityLogger::class)->buildNavAlerts()
                 : null,
             'flash' => [
                 'success' => fn () => $request->session()->get('success'),

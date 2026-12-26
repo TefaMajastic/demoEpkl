@@ -52,18 +52,9 @@ class AuthenticatedSessionController extends Controller
         $user = $request->user();
         // 3. LOGIKA ROLE SISWA (Menggunakan helper dari User.php)
         if ($user->hasRole('siswa')) {
-            
             // Ambil data siswa dari relasi
             $siswa = $user->siswa;
-            $statusPraPkl = $siswa ? $siswa->status_pra_pkl : null;
 
-            if ($statusPraPkl === 'approved') {
-                // Arahkan ke halaman Dashboard PKL asli buatan Anda
-                return redirect()->route('dashboard'); 
-            } else {
-                // Arahkan ke halaman Validasi Pra-PKL
-                return redirect()->route('prapkl.validasi');
-            }
             // Edge Case A: Role-nya siswa, tapi datanya belum di-insert ke tabel 'siswa'
             if (!$siswa) {
                 Auth::guard('web')->logout();
@@ -82,18 +73,18 @@ class AuthenticatedSessionController extends Controller
                 ]);
             }
 
-            // 4. LOGIKA PRA-PKL (Berdasarkan ERD tabel prapkl)
-            $praPkl = PraPkl::where('id_siswa', $siswa->id_siswa)
-                            ->where('id_periode', $periodeAktif->id_periode)
-                            ->first();
-
-            // Redirect semua siswa ke dashboard.
-            // Jika syarat Pra-PKL atau waktu PKL belum tiba, 
-            // middleware EnsurePklReady akan otomatis melempar mereka kembali ke /prapkl/validasi
-            return redirect()->route('dashboard'); 
+            // Redirect langsung ke dashboard.
+            // Jika syarat Pra-PKL atau tanggal mulai PKL belum terpenuhi,
+            // middleware EnsurePklReady akan otomatis mengarahkan ke /prapkl/validasi.
+            return redirect()->route('dashboard');
         }
-        // 5. LOGIKA ROLE GURU / KAPRODI / ADMIN
-        if ($user->hasRole('guru') || $user->hasRole('kaprodi') || $user->hasRole('admin')) {
+        // 5. LOGIKA ROLE ADMIN
+        if ($user->hasRole('admin')) {
+            return redirect()->route('admin.dashboard');
+        }
+
+        // 6. LOGIKA ROLE GURU / KAPRODI
+        if ($user->hasRole('guru') || $user->hasRole('kaprodi')) {
             return redirect('/guru/dashboard');
         }
 

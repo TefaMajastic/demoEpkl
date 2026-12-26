@@ -111,7 +111,7 @@ class JadwalStorageService
                 ['no' => '04', 'kegiatan' => 'Waktu Pelaksanaan PKL di DU/DI', 'waktu' => 'Maret 2025', 'tempat' => 'DU/DI'],
                 ['no' => '05', 'kegiatan' => 'Monitoring ke 1 (Pengantaran Peserta PKL)', 'waktu' => 'Maret 2025', 'tempat' => 'DU/DI'],
                 ['no' => '06', 'kegiatan' => 'Monitoring ke 2', 'waktu' => 'Maret 2025', 'tempat' => 'DU/DI'],
-                ['no' => '07', 'kegiatan' => 'Monitoring ke 3 (Penjemputan Pserta PKL)', 'waktu' => 'Maret 2025', 'tempat' => 'DU/DI'],
+                ['no' => '07', 'kegiatan' => 'Monitoring ke 3 (Penjemputan Peserta PKL)', 'waktu' => 'Maret 2025', 'tempat' => 'DU/DI'],
                 ['no' => '08', 'kegiatan' => 'Penyerahan Cindera Mata ke DU/DI', 'waktu' => 'Maret 2025', 'tempat' => 'DU/DI'],
                 ['no' => '09', 'kegiatan' => 'Bimbingan Laporan dan Presentasi PKL', 'waktu' => 'Maret 2025', 'tempat' => 'Sekolah'],
                 ['no' => '10', 'kegiatan' => 'Pengumpulan Sertifikat di Jurusan', 'waktu' => 'Maret 2025', 'tempat' => 'Sekolah'],

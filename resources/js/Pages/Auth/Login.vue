@@ -123,8 +123,14 @@ const submit = () => {
                         Login
                     </button>
 
-                    <p class="mt-16 text-sm text-gray-800 font-medium">
-                        © 2025 TEFA RPL Stemanika
+                    <p class="mt-5 text-center text-xs text-gray-500 leading-relaxed">
+                        Lupa password atau akun belum aktif?
+                        <span class="font-semibold text-[#0277BD]">Hubungi Admin Sekolah</span>
+                        untuk reset password.
+                    </p>
+
+                    <p class="mt-10 text-sm text-gray-800 font-medium">
+                        © 2026 TEFA RPL Stemanika
                     </p>
                 </div>
             </form>

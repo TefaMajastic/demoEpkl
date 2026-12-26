@@ -17,4 +17,18 @@ class PeriodePkl extends Model
     
     // Nonaktifkan timestamps karena tabel tidak memiliki created_at dan updated_at
     public $timestamps = false;
+
+    protected function casts(): array
+    {
+        return [
+            'tanggal_mulai' => 'date',
+            'tanggal_selesai' => 'date',
+            'is_active' => 'boolean',
+        ];
+    }
+
+    public function praPkl()
+    {
+        return $this->hasMany(PraPkl::class, 'id_periode', 'id_periode');
+    }
 }

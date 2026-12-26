@@ -24,6 +24,15 @@ use App\Http\Controllers\Siswa\ProfilPerusahaanController;
 use App\Http\Controllers\Siswa\PenilaianController;
 use App\Http\Controllers\Siswa\SiswaBimbinganController;
 use App\Http\Controllers\Siswa\JadwalController;
+use App\Http\Controllers\Admin\AdminBulkUploadController;
+use App\Http\Controllers\Admin\AdminDashboardController;
+use App\Http\Controllers\Admin\AdminGuruController;
+use App\Http\Controllers\Admin\AdminJadwalTemplateController;
+use App\Http\Controllers\Admin\AdminLaporanRevisiController;
+use App\Http\Controllers\Admin\AdminMasterDataController;
+use App\Http\Controllers\Admin\AdminPenempatanController;
+use App\Http\Controllers\Admin\AdminPengalihanController;
+use App\Http\Controllers\Admin\AdminProfilController;
 use App\Http\Controllers\PklController;
 use Illuminate\Foundation\Http\Middleware\VerifyCsrfToken;
 
@@ -57,8 +66,8 @@ Route::middleware(['auth:sanctum'])->group(function () {
 
 
 
-    // 2. Modul Pra-PKL Siswa
-    Route::prefix('prapkl')->name('prapkl.')->group(function () {
+    // 2. Modul Pra-PKL Siswa (terlindungi ketat role:siswa)
+    Route::prefix('prapkl')->name('prapkl.')->middleware(['role:siswa'])->group(function () {
         // Halaman antarmuka utama
         Route::get('/validasi', [PraPklController::class, 'index'])->name('validasi');
 
@@ -81,8 +90,8 @@ Route::middleware(['auth:sanctum'])->group(function () {
         Route::get('/status-penempatan', [PraPklController::class, 'getStatusPenempatan']);
     });
 
-    // 3. Modul Pra-PKL Guru/Kaprodi/Admin (terlindungi role)
-    Route::prefix('guru/')->name('guru.prapkl.')->middleware(['role:guru,kaprodi,admin'])->group(function () {
+    // 3. Modul Pra-PKL Guru & Kaprodi (terlindungi ketat role:guru,kaprodi sesuai jurusan)
+    Route::prefix('guru/')->name('guru.prapkl.')->middleware(['role:guru,kaprodi'])->group(function () {
         Route::get('/antrean', [GuruPraPklController::class, 'antrean'])->name('antrean');
         Route::get('/antrean/download', [GuruPraPklController::class, 'downloadBerkas'])->name('antrean.download');
         Route::get('/berkas/{id}', [GuruPraPklController::class, 'berkas']);
@@ -91,8 +100,8 @@ Route::middleware(['auth:sanctum'])->group(function () {
         Route::post('/unduh-berkas', [GuruPraPklController::class, 'unduhBerkas']);
     });
 
-    // 3B. Portal Guru, Kaprodi & Admin Routes
-    Route::prefix('guru')->name('guru.')->middleware(['role:guru,kaprodi,admin'])->group(function () {
+    // 3B. Portal Guru & Kaprodi Routes (terpisah total dari Portal Admin)
+    Route::prefix('guru')->name('guru.')->middleware(['role:guru,kaprodi'])->group(function () {
         Route::get('/dashboard', [GuruDashboardController::class, 'index'])
             ->name('dashboard');
         Route::post('/demo-reset', [GuruDemoResetController::class, 'store'])
@@ -157,6 +166,94 @@ Route::middleware(['auth:sanctum'])->group(function () {
             ->name('profil.index');
         Route::patch('/profil', [GuruProfilController::class, 'update'])
             ->name('profil.update');
+    });
+
+    // 3C. Portal Admin Routes (terlindungi ketat role:admin)
+    Route::prefix('admin')->name('admin.')->middleware(['role:admin'])->group(function () {
+        Route::redirect('/', '/admin/dashboard')->name('index');
+
+        Route::get('/dashboard', [AdminDashboardController::class, 'index'])
+            ->name('dashboard');
+
+        Route::get('/guru', [AdminGuruController::class, 'index'])
+            ->name('guru.index');
+        Route::get('/guru/export', [AdminGuruController::class, 'export'])
+            ->name('guru.export');
+        Route::post('/guru/{id}/deactivate', [AdminGuruController::class, 'deactivate'])
+            ->name('guru.deactivate');
+        Route::post('/guru/{id}/activate', [AdminGuruController::class, 'activate'])
+            ->name('guru.activate');
+        Route::delete('/guru/{id}', [AdminGuruController::class, 'destroy'])
+            ->name('guru.destroy');
+
+        Route::get('/pengalihan-pembimbing', [AdminPengalihanController::class, 'index'])
+            ->name('pengalihan.index');
+        Route::post('/pengalihan-pembimbing', [AdminPengalihanController::class, 'store'])
+            ->name('pengalihan.store');
+
+        Route::get('/penempatan-siswa', [AdminPenempatanController::class, 'index'])
+            ->name('penempatan.index');
+        Route::post('/penempatan-siswa/pembatalan', [AdminPenempatanController::class, 'recordCancellation'])
+            ->name('penempatan.pembatalan');
+        Route::post('/penempatan-siswa/{id}/kembalikan', [AdminPenempatanController::class, 'kembalikan'])
+            ->name('penempatan.kembalikan');
+        Route::patch('/penempatan-siswa/{id}/status', [AdminPenempatanController::class, 'updateStatus'])
+            ->name('penempatan.status');
+
+        Route::get('/catatan-revisi', [AdminLaporanRevisiController::class, 'index'])
+            ->name('revisi.index');
+        Route::get('/catatan-revisi/{id}/preview', [AdminLaporanRevisiController::class, 'preview'])
+            ->name('revisi.preview');
+        Route::get('/catatan-revisi/{id}/download', [AdminLaporanRevisiController::class, 'download'])
+            ->name('revisi.download');
+
+        Route::get('/jadwal-template', [AdminJadwalTemplateController::class, 'index'])
+            ->name('jadwal-template.index');
+        Route::put('/jadwal-template/kegiatan', [AdminJadwalTemplateController::class, 'updateKegiatan'])
+            ->name('jadwal-template.kegiatan');
+        Route::put('/jadwal-template/pembekalan', [AdminJadwalTemplateController::class, 'updatePembekalan'])
+            ->name('jadwal-template.pembekalan');
+        Route::post('/jadwal-template/template/{slot}', [AdminJadwalTemplateController::class, 'uploadTemplate'])
+            ->name('jadwal-template.template.upload');
+        Route::delete('/jadwal-template/template/{slot}', [AdminJadwalTemplateController::class, 'deleteTemplate'])
+            ->name('jadwal-template.template.delete');
+
+        Route::get('/master-data', [AdminMasterDataController::class, 'index'])
+            ->name('master-data.index');
+        Route::post('/master-data/periode', [AdminMasterDataController::class, 'storePeriode'])
+            ->name('master-data.periode.store');
+        Route::patch('/master-data/periode/{id}', [AdminMasterDataController::class, 'updatePeriode'])
+            ->name('master-data.periode.update');
+        Route::post('/master-data/periode/{id}/activate', [AdminMasterDataController::class, 'activatePeriode'])
+            ->name('master-data.periode.activate');
+        Route::post('/master-data/jurusan', [AdminMasterDataController::class, 'storeJurusan'])
+            ->name('master-data.jurusan.store');
+        Route::patch('/master-data/jurusan/{id}', [AdminMasterDataController::class, 'updateJurusan'])
+            ->name('master-data.jurusan.update');
+        Route::post('/master-data/accounts/{userId}/reset-password', [AdminMasterDataController::class, 'resetPassword'])
+            ->name('master-data.accounts.reset-password');
+        Route::post('/master-data/guru', [AdminMasterDataController::class, 'storeGuru'])
+            ->name('master-data.guru.store');
+        Route::post('/master-data/siswa', [AdminMasterDataController::class, 'storeSiswa'])
+            ->name('master-data.siswa.store');
+
+        Route::get('/profil', [AdminProfilController::class, 'index'])
+            ->name('profil.index');
+        Route::patch('/profil/password', [AdminProfilController::class, 'updatePassword'])
+            ->name('profil.password');
+
+        Route::get('/bulk-upload', [AdminBulkUploadController::class, 'index'])
+            ->name('bulk-upload.index');
+        Route::get('/bulk-upload/template', [AdminBulkUploadController::class, 'template'])
+            ->name('bulk-upload.template');
+        Route::post('/bulk-upload/preview', [AdminBulkUploadController::class, 'preview'])
+            ->name('bulk-upload.preview');
+        Route::post('/bulk-upload/validate-rows', [AdminBulkUploadController::class, 'validateRows'])
+            ->name('bulk-upload.validate-rows');
+        Route::post('/bulk-upload/commit', [AdminBulkUploadController::class, 'commit'])
+            ->name('bulk-upload.commit');
+        Route::get('/bulk-upload/accounts-csv', [AdminBulkUploadController::class, 'downloadCreatedAccounts'])
+            ->name('bulk-upload.accounts-csv');
     });
 
     // 4. Modul E-PKL Utama (Siswa) - Terlindungi ketat oleh EnsurePklReady
