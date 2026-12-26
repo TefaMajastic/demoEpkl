@@ -352,4 +352,72 @@ class AbsensiTest extends TestCase
             ])
             ->assertSessionHasErrors('tanggal_mulai');
     }
+
+    public function test_student_can_check_in_over_rejected_izin_today_and_old_file_is_deleted(): void
+    {
+        ['userSiswa' => $user, 'pkl' => $pkl] = $this->createActiveStudentPkl(['lat' => -6.8369, 'lon' => 108.2277, 'radius' => 100]);
+        Carbon::setTestNow(Carbon::create(2026, 12, 18, 8, 5, 0, 'Asia/Jakarta'));
+
+        $rejectedToday = Absensi::create([
+            'id_pkl' => $pkl->id_pkl,
+            'tanggal' => '2026-12-18',
+            'status' => 'Alpa',
+            'keterangan' => 'Ditolak: surat kurang jelas',
+            'status_approval_izin_sakit' => 'rejected',
+        ]);
+
+        Storage::disk('public')->put('surat-izin/' . $pkl->id_pkl . '/rejected.png', 'old-bytes');
+        $oldFile = File::create([
+            'reference_type' => Absensi::class,
+            'reference_id' => $rejectedToday->id_absensi,
+            'uploaded_by' => $user->id_user,
+            'ori_name' => 'rejected.png',
+            'stored_name' => 'rejected.png',
+            'path' => 'surat-izin/' . $pkl->id_pkl . '/rejected.png',
+            'mime_type' => 'image/png',
+            'size' => 9,
+            'storage_disk' => 'public',
+        ]);
+
+        // Status tombol hari ini harus terbuka kembali untuk Check-In
+        $this->actingAs($user)
+            ->get(route('kehadiran.index'))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('presensiToday.state', 'can_checkin')
+                ->where('presensiToday.status_approval', 'rejected')
+            );
+
+        // Check-In fisik di lokasi perusahaan menimpa record rejected & membersihkan file izin lama
+        $this->actingAs($user)
+            ->post(route('kehadiran.check-in'), [
+                'latitude' => -6.8369,
+                'longitude' => 108.2277,
+                'foto' => $this->fakeWebpUpload('checkin_after_reject.webp'),
+            ])
+            ->assertRedirect(route('kehadiran.index'))
+            ->assertSessionHas('success');
+
+        $rejectedToday->refresh();
+        $this->assertSame('Masuk', $rejectedToday->status);
+        $this->assertSame('08:05:00', $rejectedToday->jam_datang);
+        $this->assertNull($rejectedToday->status_approval_izin_sakit);
+        $this->assertNull($rejectedToday->keterangan);
+        $this->assertDatabaseMissing('files', ['id_file' => $oldFile->id_file]);
+        Storage::disk('public')->assertMissing('surat-izin/' . $pkl->id_pkl . '/rejected.png');
+
+        // Alpa manual guru (status_approval_izin_sakit = null) di hari ini tetap diblokir
+        $rejectedToday->update([
+            'status' => 'Alpa',
+            'jam_datang' => null,
+            'status_approval_izin_sakit' => null,
+        ]);
+
+        $this->actingAs($user)
+            ->get(route('kehadiran.index'))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('presensiToday.state', 'blocked_by_status')
+            );
+    }
 }

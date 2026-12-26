@@ -39,11 +39,15 @@ const formatFileSize = (bytes) => {
 
 const handleFileUpload = (e) => {
     const files = Array.from(e.target.files);
+    form.clearErrors("dokumen");
 
     files.forEach((file) => {
         // Validasi ukuran maksimal 2 MB
         if (file.size > 2 * 1024 * 1024) {
-            alert(`Ukuran file "${file.name}" melebihi maksimal 2 MB!`);
+            form.setError(
+                "dokumen",
+                `Ukuran file "${file.name}" melebihi maksimal 2 MB!`,
+            );
             return;
         }
 
@@ -321,6 +325,12 @@ const submitForm = () => {
                             @change="handleFileUpload"
                         />
                     </div>
+                    <p
+                        v-if="form.errors.dokumen"
+                        class="mt-2 text-xs font-medium text-red-600"
+                    >
+                        {{ form.errors.dokumen }}
+                    </p>
                 </div>
 
                 <div class="flex justify-end gap-4">

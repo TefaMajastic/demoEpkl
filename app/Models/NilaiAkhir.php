@@ -17,6 +17,8 @@ class NilaiAkhir extends Model
     {
         return [
             'total_nilai' => 'integer',
+            'total_jam_pkl' => 'integer',
+            'tanggal_sertifikat' => 'date',
             'updated_at' => 'datetime',
         ];
     }

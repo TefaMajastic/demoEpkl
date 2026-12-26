@@ -9,10 +9,30 @@ use Illuminate\Support\Facades\DB;
 class JurusanSeeder extends Seeder
 {
     public const DEFAULT_JURUSAN = [
-        ['kode_jurusan' => 'RPL', 'nama_jurusan' => 'Rekayasa Perangkat Lunak'],
-        ['kode_jurusan' => 'TKJ', 'nama_jurusan' => 'Teknik Komputer Jaringan'],
-        ['kode_jurusan' => 'DKV', 'nama_jurusan' => 'Desain Komunikasi Visual'],
-        ['kode_jurusan' => 'UIUX', 'nama_jurusan' => 'UI/UX Desain'],
+        [
+            'kode_jurusan' => 'RPL',
+            'nama_jurusan' => 'Rekayasa Perangkat Lunak',
+            'bidang_keahlian' => 'Teknologi Informasi',
+            'program_keahlian' => 'Pengembangan Perangkat Lunak dan Gim',
+        ],
+        [
+            'kode_jurusan' => 'TKJ',
+            'nama_jurusan' => 'Teknik Komputer Jaringan',
+            'bidang_keahlian' => 'Teknologi Informasi',
+            'program_keahlian' => 'Teknik Jaringan Komputer dan Telekomunikasi',
+        ],
+        [
+            'kode_jurusan' => 'DKV',
+            'nama_jurusan' => 'Desain Komunikasi Visual',
+            'bidang_keahlian' => null,
+            'program_keahlian' => null,
+        ],
+        [
+            'kode_jurusan' => 'UIUX',
+            'nama_jurusan' => 'UI/UX Desain',
+            'bidang_keahlian' => null,
+            'program_keahlian' => null,
+        ],
     ];
 
     public function run(): void
@@ -20,7 +40,11 @@ class JurusanSeeder extends Seeder
         foreach (self::DEFAULT_JURUSAN as $item) {
             Jurusan::updateOrCreate(
                 ['kode_jurusan' => $item['kode_jurusan']],
-                ['nama_jurusan' => $item['nama_jurusan']]
+                [
+                    'nama_jurusan' => $item['nama_jurusan'],
+                    'bidang_keahlian' => $item['bidang_keahlian'],
+                    'program_keahlian' => $item['program_keahlian'],
+                ]
             );
         }
 

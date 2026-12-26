@@ -125,10 +125,12 @@ const reviewForm = ref({
 });
 const isSubmittingReview = ref(false);
 const activeFileIdx = ref(0);
+const reviewError = ref('');
 
 const openReview = async (id) => {
     selectedReviewId.value = id;
     isReviewLoading.value = true;
+    reviewError.value = '';
     expandedId.value = null; // Tutup accordion jika review terbuka
 
     try {
@@ -145,7 +147,7 @@ const openReview = async (id) => {
         activeFileIdx.value = 0;
     } catch (err) {
         console.error(err);
-        alert('Gagal memuat data review.');
+        reviewError.value = 'Gagal memuat data review. Silakan coba lagi.';
         selectedReviewId.value = null;
     } finally {
         isReviewLoading.value = false;
@@ -155,13 +157,15 @@ const openReview = async (id) => {
 const closeReview = () => {
     selectedReviewId.value = null;
     reviewData.value = null;
+    reviewError.value = '';
     reviewForm.value.keputusan = '';
     reviewForm.value.catatan = '';
 };
 
 const submitReview = async (keputusan) => {
+    reviewError.value = '';
     if (keputusan === 'rejected' && !reviewForm.value.catatan.trim()) {
-        alert('Mohon isi catatan penolakan.');
+        reviewError.value = 'Mohon isi catatan penolakan terlebih dahulu.';
         return;
     }
 
@@ -179,7 +183,7 @@ const submitReview = async (keputusan) => {
         applyFilters(); // Refresh antrean
     } catch (err) {
         console.error(err);
-        alert('Gagal menyimpan keputusan.');
+        reviewError.value = 'Gagal menyimpan keputusan. Silakan coba lagi.';
     } finally {
         isSubmittingReview.value = false;
     }
@@ -196,6 +200,19 @@ const submitReview = async (keputusan) => {
             class="flex-1 transition-all duration-300 p-4 sm:p-6 overflow-y-auto"
             :class="selectedReviewId ? 'hidden lg:block lg:w-1/3' : 'w-full'"
         >
+            <div
+                v-if="reviewError"
+                class="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 flex items-center justify-between gap-3"
+            >
+                <span>{{ reviewError }}</span>
+                <button
+                    type="button"
+                    @click="reviewError = ''"
+                    class="text-xs font-semibold text-red-600 hover:underline shrink-0"
+                >
+                    Tutup
+                </button>
+            </div>
             <!-- TOP FILTER BAR -->
             <div class="bg-white rounded-xl border border-gray-200 p-6 mb-6 flex transition-all duration-300"
                  :class="selectedReviewId ? 'flex-col gap-6' : 'flex-wrap gap-4 items-end justify-between'">

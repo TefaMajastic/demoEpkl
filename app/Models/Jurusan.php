@@ -14,6 +14,8 @@ class Jurusan extends Model
     protected $fillable = [
         'kode_jurusan',
         'nama_jurusan',
+        'bidang_keahlian',
+        'program_keahlian',
     ];
 
     public function guru(): HasMany
@@ -24,6 +26,11 @@ class Jurusan extends Model
     public function siswa(): HasMany
     {
         return $this->hasMany(Siswa::class, 'id_jurusan', 'id_jurusan');
+    }
+
+    public function indikatorPenilaian(): HasMany
+    {
+        return $this->hasMany(IndikatorPenilaian::class, 'id_jurusan', 'id_jurusan');
     }
 
     /**

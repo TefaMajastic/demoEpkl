@@ -1,77 +1,47 @@
 <script setup>
-import { reactive } from "vue";
+import { computed } from "vue";
 import AuthenticatedLayout from "@/Layouts/AppLayout.vue";
 import { Head } from "@inertiajs/vue3";
 import Icon from "@/Components/Icon.vue";
 
 defineOptions({ layout: AuthenticatedLayout });
 
-// Data Summary Cards
-const summaryData = reactive([
-    {
-        title: "Total Kegiatan",
-        value: "6 Kegiatan",
-        icon: "info/jadwal",
-        iconBg: "bg-blue-100",
-        iconColor: "text-blue-500",
+const props = defineProps({
+    tahunAjaran: {
+        type: String,
+        default: "",
     },
-    {
-        title: "Total Pemateri",
-        value: "4 Pemateri",
-        icon: "info/grouporange",
-        iconBg: "bg-orange-100",
-        iconColor: "text-orange-500",
+    jadwalPembekalan: {
+        type: Array,
+        default: () => [],
     },
-]);
+});
 
-const jadwalPembekalan = reactive([
-    {
-        no: "01",
-        kegiatan: "Pembukaan",
-        pemateri: "Kepala Sekolah\nWakasek\nKomite",
-        waktu: "07.15 - 08.00",
-        tempat: "Aula",
-    },
-    {
-        no: "02",
-        kegiatan: "Etos Kerja di DU/DI",
-        pemateri: "Jaja Sudrajat, S.Pd.\n(Ketua Pelaksana PKL)",
-        waktu: "08.00 - 08.30",
-        tempat: "Aula",
-    },
-    {
-        no: "03",
-        kegiatan: "Kebijakan Program PKL",
-        pemateri: "Enceng Anas Kurniawan, S.Pd.\n(Sekretaris PKL)",
-        waktu: "08.30 - 09.00",
-        tempat: "Aula",
-    },
-    {
-        no: "04",
-        kegiatan: "Istirahat dan konsentrasi keahlian",
-        pemateri: "-",
-        waktu: "09.00 - 09.30",
-        tempat: "(Istirahat)",
-    },
-    {
-        no: "05",
-        kegiatan: "Cara Pengisian Jurnal PKL",
-        pemateri: "Kepala Konsentrasi Keahlian",
-        waktu: "10.00 - 10.30",
-        tempat: "Bengkel",
-    },
-    {
-        no: "06",
-        kegiatan: "Administraasi PKL",
-        pemateri: "Kepala Bengkel",
-        waktu: "10.30 - 11.00",
-        tempat: "Bengkel",
-    },
-    { no: "07", kegiatan: "", pemateri: "", waktu: "", tempat: "" },
-    { no: "08", kegiatan: "", pemateri: "", waktu: "", tempat: "" },
-    { no: "09", kegiatan: "", pemateri: "", waktu: "", tempat: "" },
-    { no: "10", kegiatan: "", pemateri: "", waktu: "", tempat: "" },
-]);
+const summaryData = computed(() => {
+    const pemateri = new Set(
+        props.jadwalPembekalan
+            .map((item) => item.pemateri)
+            .filter((nama) => nama && nama.trim() !== "-"),
+    );
+
+    return [
+        {
+            title: "Total Kegiatan",
+            value: `${props.jadwalPembekalan.length} Kegiatan`,
+            icon: "info/jadwal",
+            iconBg: "bg-blue-100",
+            iconColor: "text-blue-500",
+        },
+        {
+            title: "Total Pemateri",
+            value: `${pemateri.size} Pemateri`,
+            icon: "info/grouporange",
+            iconBg: "bg-orange-100",
+            iconColor: "text-orange-500",
+        },
+    ];
+});
+
 const printPage = () => {
     if (typeof window !== "undefined" && typeof window.print === "function") {
         window.print();
@@ -94,7 +64,7 @@ const printPage = () => {
             <p
                 class="text-gray-400 font-semibold mt-2 uppercase tracking-wide text-sm"
             >
-                SMK NEGERI MAJALENGKA TAHUN AJARAN 2025/2026
+                SMK NEGERI MAJALENGKA TAHUN AJARAN {{ props.tahunAjaran }}
             </p>
         </div>
 
@@ -180,7 +150,7 @@ const printPage = () => {
                 </thead>
                 <tbody>
                     <tr
-                        v-for="item in jadwalPembekalan"
+                        v-for="item in props.jadwalPembekalan"
                         :key="item.no"
                         class="hover:bg-gray-50/50 transition-colors"
                     >

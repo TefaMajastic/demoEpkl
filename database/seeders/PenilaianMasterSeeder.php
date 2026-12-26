@@ -101,8 +101,13 @@ class PenilaianMasterSeeder extends Seeder
         }
 
         $indicators = [
-            1 => ['id_kategori' => self::KATEGORI_SIKAP_ID, 'nama_indikator' => 'Disiplin Waktu dan Kehadiran'],
-            2 => ['id_kategori' => self::KATEGORI_SIKAP_ID, 'nama_indikator' => 'Kerja Sama Tim'],
+            // 6 indikator baku resmi Sikap / Soft Skills (blangko Daftar Nilai PKL SMKN 1 Majalengka)
+            1 => ['id_kategori' => self::KATEGORI_SIKAP_ID, 'nama_indikator' => 'Etika Komunikasi'],
+            2 => ['id_kategori' => self::KATEGORI_SIKAP_ID, 'nama_indikator' => 'Integritas'],
+            18 => ['id_kategori' => self::KATEGORI_SIKAP_ID, 'nama_indikator' => 'Etos Kerja'],
+            19 => ['id_kategori' => self::KATEGORI_SIKAP_ID, 'nama_indikator' => 'Kerja Sama'],
+            20 => ['id_kategori' => self::KATEGORI_SIKAP_ID, 'nama_indikator' => 'Kepedulian Sosial dan Lingkungan'],
+            21 => ['id_kategori' => self::KATEGORI_SIKAP_ID, 'nama_indikator' => 'Ketaatan Norma, K3LH dan POS'],
             3 => ['id_kategori' => self::KATEGORI_TEKNIS_ID, 'nama_indikator' => 'Kemampuan Koding dan Problem Solving'],
             8 => ['id_kategori' => self::KATEGORI_KET_BARU_ID, 'nama_indikator' => 'Kompetensi Keterampilan Baru Sesuai Kebutuhan DU/DI'],
         ];

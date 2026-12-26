@@ -23,6 +23,7 @@ use App\Http\Controllers\Siswa\VisitController as SiswaVisitController;
 use App\Http\Controllers\Siswa\ProfilPerusahaanController;
 use App\Http\Controllers\Siswa\PenilaianController;
 use App\Http\Controllers\Siswa\SiswaBimbinganController;
+use App\Http\Controllers\Siswa\JadwalController;
 use App\Http\Controllers\PklController;
 use Illuminate\Foundation\Http\Middleware\VerifyCsrfToken;
 
@@ -225,13 +226,9 @@ Route::middleware(['auth:sanctum'])->group(function () {
 
     Route::prefix('jadwal')->name('jadwal.')->group(function() {
 
-        Route::get('/jadwal-kegiatan', function () {
-            return Inertia::render('Student/Jadwal/Jkegiatan');
-        })->name('kegiatan');
+        Route::get('/jadwal-kegiatan', [JadwalController::class, 'kegiatan'])->name('kegiatan');
 
-        Route::get('/jadwal-pembekalan', function () {
-            return Inertia::render('Student/Jadwal/Jpembekalan');
-        })->name('pembekalan');
+        Route::get('/jadwal-pembekalan', [JadwalController::class, 'pembekalan'])->name('pembekalan');
 
     });
 

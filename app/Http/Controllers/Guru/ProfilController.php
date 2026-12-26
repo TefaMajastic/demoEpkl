@@ -29,6 +29,7 @@ class ProfilController extends Controller
 
         return Inertia::render('Guru/Profil/Index', [
             'guruProfile' => $this->bimbinganService->formatGuruInfo($guru, $user),
+            'canEditProfil' => $guru !== null,
             'studentCount' => $guru
                 ? $this->bimbinganService->getVisiblePklsForUser($guru, $user)->count()
                 : 0,

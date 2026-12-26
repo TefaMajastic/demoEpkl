@@ -16,7 +16,7 @@ const props = defineProps({
 <template>
     <Head title="Profil Usaha/Industri" />
 
-    <div class="min-h-screen p-4 sm:p-8">
+    <div class="min-h-screen sm:p-2 md:p-4">
         <div class="max-w-7xl mx-auto flex items-center gap-4 mb-6">
             <div class="bg-black p-2 rounded-lg">
                 <Icon name="info/perusahaan" class="h-6 w-6 text-white" />
@@ -49,9 +49,9 @@ const props = defineProps({
 
         <div
             v-else
-            class="max-w-9xl mx-auto bg-white rounded-[25px] shadow-sm border border-gray-100 p-8 md:p-12 relative"
+            class="max-w-9xl mx-auto bg-white rounded-[25px] shadow-sm border border-gray-100 p-5 sm:p-8 md:p-12 relative"
         >
-            <div class="flex items-center gap-8 mb-8">
+            <div class="flex flex-col sm:flex-row items-center gap-4 sm:gap-8 mb-8 text-center sm:text-left">
                 <div
                     class="w-24 h-24 bg-gray-50 rounded-full flex items-center justify-center border-2 border-gray-100 overflow-hidden shrink-0"
                 >

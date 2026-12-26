@@ -78,10 +78,30 @@ const tempatTanggalLahir = computed(
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-5 sm:gap-8 mb-8">
                 <div class="flex flex-col sm:flex-row items-center sm:items-center gap-4 sm:gap-8 text-center sm:text-left min-w-0">
                     <img
-                        :src="foto_profil  || 'https://via.placeholder.com/150'"
-                        alt="Profile"
-                        class="w-24 h-24 sm:w-28 sm:h-28 rounded-full object-cover border-4 border-white shadow-sm shrink-0"
+                        v-if="foto_profil"
+                        :src="foto_profil"
+                        alt="Foto Profil"
+                        class="w-24 aspect-[3/4] sm:w-28 rounded-2xl object-cover border-4 border-white shadow-sm shrink-0 bg-gray-50"
                     />
+                    <div
+                        v-else
+                        class="w-24 aspect-[3/4] sm:w-28 rounded-2xl bg-sky-100 text-[#039BE5] flex items-center justify-center border-4 border-white shadow-sm shrink-0"
+                    >
+                        <svg
+                            xmlns="http://www.w3.org/2000/svg"
+                            class="h-12 w-12"
+                            fill="none"
+                            viewBox="0 0 24 24"
+                            stroke="currentColor"
+                        >
+                            <path
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                                stroke-width="1.8"
+                                d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"
+                            />
+                        </svg>
+                    </div>
                     <div class="min-w-0">
                         <h2 class="text-2xl sm:text-3xl font-bold text-black tracking-tight break-words">
                             {{ siswa.nama_lengkap || "Siswa" }}

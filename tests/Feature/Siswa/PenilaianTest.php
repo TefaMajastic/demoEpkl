@@ -4,6 +4,7 @@ namespace Tests\Feature\Siswa;
 
 use App\Models\Guru;
 use App\Models\IndikatorPenilaian;
+use App\Models\Jurusan;
 use App\Models\KategoriPenilaian;
 use App\Models\PembimbingPerusahaan;
 use App\Models\PengajuanPerusahaan;
@@ -16,6 +17,8 @@ use App\Models\Role;
 use App\Models\Siswa;
 use App\Models\User;
 use Carbon\Carbon;
+use Database\Seeders\JurusanSeeder;
+use Database\Seeders\PenilaianMasterSeeder;
 use Database\Seeders\SinkronisasiCpSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
@@ -302,6 +305,87 @@ class PenilaianTest extends TestCase
                 ->component('Student/Penilaian/Laporan')
                 ->where('kkm', 78)
                 ->where('panduanItems.1.nilai', 89)
+            );
+    }
+
+    public function test_official_sikap_indicators_and_nullable_pembimbing_behavior(): void
+    {
+        $this->seed(PenilaianMasterSeeder::class);
+        [$userSiswa, , $pkl] = $this->createActiveStudentPkl();
+
+        $officialSikap = [
+            'Etika Komunikasi',
+            'Integritas',
+            'Etos Kerja',
+            'Kerja Sama',
+            'Kepedulian Sosial dan Lingkungan',
+            'Ketaatan Norma, K3LH dan POS',
+        ];
+
+        $seededSikap = IndikatorPenilaian::where('id_kategori', 1)
+            ->orderBy('id_indikator')
+            ->pluck('nama_indikator')
+            ->all();
+
+        $this->assertSame($officialSikap, $seededSikap);
+
+        // Hapus pembimbing DUDI -> pkl tidak ikut terhapus dan id_pembimbing menjadi null (nullOnDelete)
+        $pembimbing = PembimbingPerusahaan::findOrFail($pkl->id_pembimbing);
+        $pembimbing->delete();
+
+        $this->assertDatabaseHas('pkl', [
+            'id_pkl' => $pkl->id_pkl,
+            'id_pembimbing' => null,
+        ]);
+
+        // Halaman Keterampilan harus mengembalikan pembimbing = null (tidak memakai nama Guru Pembimbing)
+        $this->actingAs($userSiswa)
+            ->get('/penilaian/Keterampilan')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Student/Penilaian/Keterampilan')
+                ->where('pembimbing', null)
+                ->where('kkm', 75)
+            );
+    }
+
+    public function test_jurusan_curriculum_columns_and_indicator_jurusan_filtering(): void
+    {
+        $this->seed(JurusanSeeder::class);
+        $this->seed(PenilaianMasterSeeder::class);
+
+        $rpl = Jurusan::where('kode_jurusan', 'RPL')->firstOrFail();
+        $tkj = Jurusan::where('kode_jurusan', 'TKJ')->firstOrFail();
+
+        $this->assertSame('Teknologi Informasi', $rpl->bidang_keahlian);
+        $this->assertSame('Pengembangan Perangkat Lunak dan Gim', $rpl->program_keahlian);
+        $this->assertSame('Teknik Jaringan Komputer dan Telekomunikasi', $tkj->program_keahlian);
+
+        [$userSiswa, $siswa] = $this->createActiveStudentPkl();
+        $siswa->update(['id_jurusan' => $rpl->id_jurusan]);
+
+        // Indikator khusus RPL tampil, khusus TKJ tersembunyi, umum (id_jurusan null) tetap tampil
+        IndikatorPenilaian::create([
+            'id_kategori' => 2,
+            'id_jurusan' => $rpl->id_jurusan,
+            'nama_indikator' => 'TP Khusus RPL Laravel',
+        ]);
+        IndikatorPenilaian::create([
+            'id_kategori' => 2,
+            'id_jurusan' => $tkj->id_jurusan,
+            'nama_indikator' => 'TP Khusus TKJ Mikrotik',
+        ]);
+
+        $this->actingAs($userSiswa)
+            ->get('/penilaian/Keterampilan')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('indikatorItems', function ($items) {
+                    $names = collect($items)->pluck('indikator')->all();
+                    return in_array('Kemampuan Koding dan Problem Solving', $names, true)
+                        && in_array('TP Khusus RPL Laravel', $names, true)
+                        && !in_array('TP Khusus TKJ Mikrotik', $names, true);
+                })
             );
     }
 }

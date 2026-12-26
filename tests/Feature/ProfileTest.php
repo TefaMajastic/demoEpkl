@@ -10,6 +10,7 @@ use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Mockery;
 use Tests\TestCase;
@@ -134,5 +135,142 @@ class ProfileTest extends TestCase
             '/storage/photos/avatar.jpg',
             $method->invoke(app(ProfileController::class), $foto)
         );
+    }
+
+    public function test_profile_photo_cloud_s3_endpoint_is_not_forced_to_port_9000(): void
+    {
+        Carbon::setTestNow(Carbon::create(2026, 11, 29, 10, 0, 0));
+        $this->app->instance('request', Request::create('https://epkl.example.com/profile'));
+
+        config([
+            'filesystems.disks.s3.endpoint' => 'https://account.r2.cloudflarestorage.com',
+            'filesystems.disks.s3.url' => null,
+        ]);
+
+        $disk = Mockery::mock();
+        $disk->shouldReceive('temporaryUrl')
+            ->once()
+            ->with('profil-siswa/1/avatar.jpg', Mockery::on(fn ($expires) => $expires->equalTo(now()->addMinutes(120))))
+            ->andReturn('https://account.r2.cloudflarestorage.com/bucket/profil-siswa/1/avatar.jpg');
+
+        Storage::shouldReceive('build')
+            ->once()
+            ->with(Mockery::on(fn ($config) => $config['endpoint'] === 'https://account.r2.cloudflarestorage.com'))
+            ->andReturn($disk);
+
+        $foto = new File(['storage_disk' => 's3', 'path' => 'profil-siswa/1/avatar.jpg']);
+        $method = new \ReflectionMethod(ProfileController::class, 'getProfilePhotoUrl');
+
+        $this->assertSame(
+            'https://account.r2.cloudflarestorage.com/bucket/profil-siswa/1/avatar.jpg',
+            $method->invoke(app(ProfileController::class), $foto)
+        );
+    }
+
+    public function test_student_can_upload_replace_and_remove_profile_photo_atomically(): void
+    {
+        Storage::fake('public');
+        config(['filesystems.disks.s3.key' => null, 'filesystems.disks.s3.secret' => null, 'filesystems.disks.s3.bucket' => null]);
+
+        $data = $this->createStudentProfile();
+
+        // 1. Upload foto pertama
+        $firstPhoto = UploadedFile::fake()->image('pasfoto-1.png', 300, 400);
+        $this->actingAs($data['user'])
+            ->post('/profile', [
+                '_method' => 'patch',
+                'nomor_telepon_siswa' => '081234567890',
+                'alamat_siswa' => 'Alamat lama',
+                'foto_profil' => $firstPhoto,
+            ])
+            ->assertSessionHasNoErrors()
+            ->assertRedirect('/profile');
+
+        $firstRecord = File::where('reference_type', Siswa::class)
+            ->where('reference_id', $data['siswa']->id_siswa)
+            ->firstOrFail();
+
+        $this->assertStringStartsWith('profil-siswa/' . $data['siswa']->id_siswa . '/', $firstRecord->path);
+        Storage::disk('public')->assertExists($firstRecord->path);
+
+        // 2. Ganti foto -> record & file lama wajib terhapus otomatis
+        $secondPhoto = UploadedFile::fake()->image('pasfoto-2.png', 300, 400);
+        $this->actingAs($data['user'])
+            ->post('/profile', [
+                '_method' => 'patch',
+                'nomor_telepon_siswa' => '081234567890',
+                'alamat_siswa' => 'Alamat lama',
+                'foto_profil' => $secondPhoto,
+            ])
+            ->assertSessionHasNoErrors()
+            ->assertRedirect('/profile');
+
+        $this->assertSame(1, File::where('reference_type', Siswa::class)->where('reference_id', $data['siswa']->id_siswa)->count());
+        $this->assertDatabaseMissing('files', ['id_file' => $firstRecord->id_file]);
+        Storage::disk('public')->assertMissing($firstRecord->path);
+
+        $secondRecord = File::where('reference_type', Siswa::class)
+            ->where('reference_id', $data['siswa']->id_siswa)
+            ->firstOrFail();
+        Storage::disk('public')->assertExists($secondRecord->path);
+
+        // 3. Hapus foto -> record & file fisik terhapus
+        $this->actingAs($data['user'])
+            ->post('/profile', [
+                '_method' => 'patch',
+                'nomor_telepon_siswa' => '081234567890',
+                'alamat_siswa' => 'Alamat lama',
+                'hapus_foto' => true,
+            ])
+            ->assertSessionHasNoErrors()
+            ->assertRedirect('/profile');
+
+        $this->assertSame(0, File::where('reference_type', Siswa::class)->where('reference_id', $data['siswa']->id_siswa)->count());
+        Storage::disk('public')->assertMissing($secondRecord->path);
+    }
+
+    public function test_student_can_fill_empty_biodata_once_and_cannot_overwrite_locked_values(): void
+    {
+        $data = $this->createStudentProfile();
+
+        // Pengisian pertama saat biodata masih kosong di DB
+        $this->actingAs($data['user'])
+            ->patch('/profile', [
+                'nomor_telepon_siswa' => '081234567890',
+                'alamat_siswa' => 'Jl. Merdeka 10',
+                'tempat_lahir_siswa' => 'Majalengka',
+                'tanggal_lahir_siswa' => '2008-05-14',
+                'jenis_kelamin' => 'Laki-laki',
+                'agama_siswa' => 'Islam',
+            ])
+            ->assertSessionHasNoErrors()
+            ->assertRedirect('/profile');
+
+        $siswa = $data['siswa']->fresh();
+        $this->assertSame('Majalengka', $siswa->tempat_lahir_siswa);
+        $this->assertSame('2008-05-14', $siswa->tanggal_lahir_siswa->format('Y-m-d'));
+        $this->assertSame('Laki-laki', $siswa->jenis_kelamin);
+        $this->assertSame('Islam', $siswa->agama_siswa);
+
+        // Upaya menimpa biodata yang sudah terkunci wajib diabaikan server (kontak tetap bisa diupdate)
+        $this->actingAs($data['user'])
+            ->patch('/profile', [
+                'nomor_telepon_siswa' => '089999999999',
+                'alamat_siswa' => 'Jl. Baru 99',
+                'tempat_lahir_siswa' => 'Jakarta',
+                'tanggal_lahir_siswa' => '2007-01-01',
+                'jenis_kelamin' => 'Perempuan',
+                'agama_siswa' => 'Lainnya',
+            ])
+            ->assertSessionHasNoErrors()
+            ->assertRedirect('/profile');
+
+        $siswaLocked = $data['siswa']->fresh();
+        $this->assertSame('089999999999', $siswaLocked->nomor_telepon_siswa);
+        $this->assertSame('Jl. Baru 99', $siswaLocked->alamat_siswa);
+        $this->assertSame('Majalengka', $siswaLocked->tempat_lahir_siswa);
+        $this->assertSame('2008-05-14', $siswaLocked->tanggal_lahir_siswa->format('Y-m-d'));
+        $this->assertSame('Laki-laki', $siswaLocked->jenis_kelamin);
+        $this->assertSame('Islam', $siswaLocked->agama_siswa);
     }
 }

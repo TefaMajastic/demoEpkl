@@ -1,79 +1,25 @@
 <script setup>
-import { reactive } from "vue";
 import AuthenticatedLayout from "@/Layouts/AppLayout.vue";
 import { Head } from "@inertiajs/vue3";
 import Icon from "@/Components/Icon.vue";
 
 defineOptions({ layout: AuthenticatedLayout });
 
-const jadwalItems = reactive([
-    {
-        no: "01",
-        kegiatan: "Sosialisasi PKL",
-        waktu: "Maret 2025",
-        tempat: "Sekolah",
+const props = defineProps({
+    tahunAjaran: {
+        type: String,
+        default: "",
     },
-    {
-        no: "02",
-        kegiatan: "Pendataan dan Pengiriman surat lamaran PKL",
-        waktu: "Maret 2025",
-        tempat: "Sekolah",
+    jadwalItems: {
+        type: Array,
+        default: () => [],
     },
-    {
-        no: "03",
-        kegiatan: "Pelepasan dan Pembekalan PKL",
-        waktu: "Maret 2025",
-        tempat: "Aula",
+    catatanItems: {
+        type: Array,
+        default: () => [],
     },
-    {
-        no: "04",
-        kegiatan: "Waktu Pelaksanaan PKL di DU/DI",
-        waktu: "Maret 2025",
-        tempat: "DU/DI",
-    },
-    {
-        no: "05",
-        kegiatan: "Monitoring ke 1 (Pengantaran Peserta PKL)",
-        waktu: "Maret 2025",
-        tempat: "DU/DI",
-    },
-    {
-        no: "06",
-        kegiatan: "Monitoring ke 2",
-        waktu: "Maret 2025",
-        tempat: "DU/DI",
-    },
-    {
-        no: "07",
-        kegiatan: "Monitoring ke 3 (Penjemputan Pserta PKL)",
-        waktu: "Maret 2025",
-        tempat: "DU/DI",
-    },
-    {
-        no: "08",
-        kegiatan: "Penyerahan Cindera Mata ke DU/DI",
-        waktu: "Maret 2025",
-        tempat: "DU/DI",
-    },
-    {
-        no: "09",
-        kegiatan: "Bimbingan Laporan dan Presentasi PKL",
-        waktu: "Maret 2025",
-        tempat: "Sekolah",
-    },
-    {
-        no: "10",
-        kegiatan: "Pengumpulan Sertifikat di Jurusan",
-        waktu: "Maret 2025",
-        tempat: "Sekolah",
-    },
-]);
+});
 
-const catatanItems = reactive([
-    "Pada tanggal 30 Juni 2025 Pukul 08.00 di Aula, Seluruh siswa wajib hadir untuk mendapatkan pembekalan sebelum pemberangkatan PKL",
-    "Pada tanggal 30 Juni 2025 Pukul 10.00 di Bengkel Kompetensi Keahlian, wajib hadir untuk mendapatkan pembekalan pada masing-masing Kompetensi Keahlian",
-    "Pembekalan oleh Pembimbing PKL disesuaikan dengan kondisi yang ada.",
-]);
 const printPage = () => {
     if (typeof window !== "undefined" && typeof window.print === "function") {
         window.print();
@@ -96,7 +42,7 @@ const printPage = () => {
             <p
                 class="text-gray-400 font-semibold mt-2 uppercase tracking-wide text-sm"
             >
-                SMK NEGERI MAJALENGKA TAHUN AJARAN 2025/2026
+                SMK NEGERI MAJALENGKA TAHUN AJARAN {{ props.tahunAjaran }}
             </p>
         </div>
 
@@ -146,7 +92,7 @@ const printPage = () => {
                 </thead>
                 <tbody>
                     <tr
-                        v-for="item in jadwalItems"
+                        v-for="item in props.jadwalItems"
                         :key="item.no"
                         class="hover:bg-gray-50/50 transition-colors"
                     >
@@ -180,7 +126,7 @@ const printPage = () => {
         <h3 class="font-bold text-black text-base mb-3">Catatan :</h3>
         <ul class="list-disc pl-6 space-y-1">
             <li
-                v-for="(catatan, index) in catatanItems"
+                v-for="(catatan, index) in props.catatanItems"
                 :key="index"
                 class="text-black font-bold text-sm"
             >

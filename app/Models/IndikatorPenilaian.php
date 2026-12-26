@@ -18,6 +18,11 @@ class IndikatorPenilaian extends Model
         return $this->belongsTo(KategoriPenilaian::class, 'id_kategori', 'id_kategori');
     }
 
+    public function jurusan()
+    {
+        return $this->belongsTo(Jurusan::class, 'id_jurusan', 'id_jurusan');
+    }
+
     public function penilaianDetail()
     {
         return $this->hasMany(PenilaianDetail::class, 'id_indikator', 'id_indikator');

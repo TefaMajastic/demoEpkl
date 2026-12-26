@@ -375,10 +375,10 @@ class DatabaseSeeder extends Seeder
             ['id_kategori' => 2, 'nama_kategori' => 'Aspek Teknis (Keterampilan)', 'bobot' => 70, 'nilai_minimal' => 75],
         ]);
 
-        // 10. Seeder Indikator Penilaian
+        // 10. Seeder Indikator Penilaian (disempurnakan ke 6 indikator Sikap resmi oleh PenilaianMasterSeeder)
         DB::table('indikator_penilaian')->insert([
-            ['id_indikator' => 1, 'id_kategori' => 1, 'nama_indikator' => 'Disiplin Waktu dan Kehadiran'],
-            ['id_indikator' => 2, 'id_kategori' => 1, 'nama_indikator' => 'Kerja Sama Tim'],
+            ['id_indikator' => 1, 'id_kategori' => 1, 'nama_indikator' => 'Etika Komunikasi'],
+            ['id_indikator' => 2, 'id_kategori' => 1, 'nama_indikator' => 'Integritas'],
             ['id_indikator' => 3, 'id_kategori' => 2, 'nama_indikator' => 'Kemampuan Koding dan Problem Solving'],
         ]);
 
