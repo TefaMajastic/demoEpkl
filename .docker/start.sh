@@ -40,6 +40,10 @@ try {
 if [ "$USER_COUNT" = "0" ]; then
     php artisan db:seed --force
     php artisan db:seed --class=PklSeeder --force
+else
+    php artisan db:seed --class=JurusanSeeder --force || true
+    php artisan db:seed --class=SinkronisasiCpSeeder --force || true
+    php artisan db:seed --class=PenilaianMasterSeeder --force || true
 fi
 
 php artisan optimize:clear || true

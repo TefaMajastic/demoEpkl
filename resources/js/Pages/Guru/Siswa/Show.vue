@@ -1,11 +1,11 @@
 <script setup>
 import { computed, ref } from "vue";
-import { Link } from "@inertiajs/vue3";
+import { Link, router } from "@inertiajs/vue3";
 import GuruLayout from "@/Layouts/GuruLayout.vue";
+import DudiAccessLinkCard from "@/Components/Dudi/DudiAccessLinkCard.vue";
 import GuruAvatar from "@/Components/Guru/GuruAvatar.vue";
 import GuruBadge from "@/Components/Guru/GuruBadge.vue";
 import GuruModal from "@/Components/Guru/GuruModal.vue";
-import { guruPrototypeState } from "@/Data/guruMockData";
 
 const props = defineProps({
     studentId: {
@@ -20,15 +20,56 @@ const props = defineProps({
 
 const emptyModalOpen = ref(false);
 const emptyModalTopic = ref("");
+const scheduleModalOpen = ref(false);
+const scheduleDays = ref([1, 2, 3, 4, 5]);
+const scheduleJamMasuk = ref("");
+const scheduleJamPulang = ref("");
+const savingSchedule = ref(false);
 
-const student = computed(() => {
-    if (props.studentData) return props.studentData;
-    const id = Number(props.studentId);
-    return (
-        guruPrototypeState.students.find((s) => s.id === id) ||
-        guruPrototypeState.students[0]
+const dayChoices = [
+    { id: 1, short: "Sen" },
+    { id: 2, short: "Sel" },
+    { id: 3, short: "Rab" },
+    { id: 4, short: "Kam" },
+    { id: 5, short: "Jum" },
+    { id: 6, short: "Sab" },
+    { id: 7, short: "Min" },
+];
+
+const openScheduleModal = () => {
+    scheduleDays.value = [...(student.value.workDays || [1, 2, 3, 4, 5])];
+    scheduleJamMasuk.value = student.value.jamMasukJadwal || "";
+    scheduleJamPulang.value = student.value.jamPulangJadwal || "";
+    scheduleModalOpen.value = true;
+};
+
+const toggleScheduleDay = (id) => {
+    if (scheduleDays.value.includes(id)) {
+        if (scheduleDays.value.length <= 1) return;
+        scheduleDays.value = scheduleDays.value.filter((d) => d !== id);
+    } else {
+        scheduleDays.value = [...scheduleDays.value, id].sort((a, b) => a - b);
+    }
+};
+
+const saveStudentSchedule = () => {
+    router.patch(
+        `/guru/siswa/${student.value.id}/jadwal-kerja`,
+        {
+            hari_kerja: scheduleDays.value,
+            jam_masuk: scheduleJamMasuk.value || null,
+            jam_pulang: scheduleJamPulang.value || null,
+        },
+        {
+            preserveScroll: true,
+            onStart: () => { savingSchedule.value = true; },
+            onFinish: () => { savingSchedule.value = false; },
+            onSuccess: () => { scheduleModalOpen.value = false; },
+        },
     );
-});
+};
+
+const student = computed(() => props.studentData ?? {});
 
 const isPraPklOnly = computed(() => student.value.status === "Pra-PKL");
 
@@ -138,6 +179,15 @@ const openEmptyNotice = (title) => {
         </section>
 
         <!-- Dua Kolom: Informasi PKL + Ringkasan perkembangan -->
+        <DudiAccessLinkCard
+            v-if="student.isOwnerGuru && student.dudiAccess && student.id_perusahaan"
+            :company-name="student.perusahaan"
+            :dudi-access="student.dudiAccess"
+            :issue-endpoint="`/guru/perusahaan/${student.id_perusahaan}/dudi-link`"
+            :revoke-endpoint="`/guru/perusahaan/${student.id_perusahaan}/dudi-link`"
+            :reset-pin-endpoint="`/guru/perusahaan/${student.id_perusahaan}/dudi-pin-reset`"
+        />
+
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
             <section
                 class="rounded-[12px] bg-white border border-[#E0E7ED] p-6 flex flex-col gap-4"
@@ -171,6 +221,26 @@ const openEmptyNotice = (title) => {
                     <p class="text-[11px] text-[#607D8B]">Alamat perusahaan</p>
                     <p class="text-[13px] font-medium text-[#263238]">
                         {{ student.alamatPerusahaan }}
+                    </p>
+                </div>
+
+                <div class="flex flex-col gap-1">
+                    <div class="flex items-center justify-between gap-2">
+                        <p class="text-[11px] text-[#607D8B]">Jadwal Hari Kerja</p>
+                        <button
+                            v-if="student.isOwnerGuru"
+                            type="button"
+                            @click="openScheduleModal"
+                            class="text-[11px] font-semibold text-[#0277BD] hover:underline"
+                        >
+                            Ubah jadwal
+                        </button>
+                    </div>
+                    <p class="text-[13px] font-medium text-[#263238]">
+                        {{ student.workDaysLabel || "Senin–Jumat" }}
+                        <span v-if="student.jamMasukJadwal && student.jamPulangJadwal" class="text-[12px] text-[#607D8B]">
+                            ({{ student.jamMasukJadwal }}–{{ student.jamPulangJadwal }})
+                        </span>
                     </p>
                 </div>
 
@@ -303,6 +373,44 @@ const openEmptyNotice = (title) => {
                     class="px-4 py-2 rounded-[7px] bg-[#039BE5] text-white text-[12px] font-medium hover:bg-[#0277BD] transition"
                 >
                     Tutup
+                </button>
+            </template>
+        </GuruModal>
+        <GuruModal
+            :show="scheduleModalOpen"
+            title="Ubah Jadwal Hari Kerja Siswa"
+            :subtitle="`Penyesuaian shift resmi untuk ${student.nama}`"
+            max-width-class="max-w-md"
+            @close="scheduleModalOpen = false"
+        >
+            <div class="flex flex-col gap-3 text-[12px]">
+                <div class="grid grid-cols-7 gap-1.5">
+                    <button
+                        v-for="d in dayChoices"
+                        :key="d.id"
+                        type="button"
+                        @click="toggleScheduleDay(d.id)"
+                        class="py-2 rounded-[7px] font-semibold border transition"
+                        :class="scheduleDays.includes(d.id) ? 'bg-[#0277BD] text-white border-[#0277BD]' : 'bg-white text-[#607D8B] border-[#CFD8DC]'"
+                    >
+                        {{ d.short }}
+                    </button>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-[11px] font-semibold text-[#607D8B] mb-1">Jam Masuk</label>
+                        <input v-model="scheduleJamMasuk" type="time" class="w-full h-9 px-2.5 rounded-[7px] border border-[#CFD8DC]" />
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-semibold text-[#607D8B] mb-1">Jam Pulang</label>
+                        <input v-model="scheduleJamPulang" type="time" class="w-full h-9 px-2.5 rounded-[7px] border border-[#CFD8DC]" />
+                    </div>
+                </div>
+            </div>
+            <template #footer>
+                <button type="button" @click="scheduleModalOpen = false" class="px-4 py-2 rounded-[7px] border border-[#CFD8DC] text-[12px] font-medium text-[#455A64]">Batal</button>
+                <button type="button" :disabled="savingSchedule" @click="saveStudentSchedule" class="px-4 py-2 rounded-[7px] bg-[#0277BD] text-white text-[12px] font-semibold disabled:opacity-50">
+                    {{ savingSchedule ? "Menyimpan..." : "Simpan Jadwal" }}
                 </button>
             </template>
         </GuruModal>

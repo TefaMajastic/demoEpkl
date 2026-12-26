@@ -7,7 +7,6 @@ import GuruBadge from "@/Components/Guru/GuruBadge.vue";
 import GuruInfoBanner from "@/Components/Guru/GuruInfoBanner.vue";
 import GuruModal from "@/Components/Guru/GuruModal.vue";
 import GuruPagination from "@/Components/Guru/GuruPagination.vue";
-import { guruPrototypeState } from "@/Data/guruMockData";
 
 const props = defineProps({
     stats: {
@@ -30,9 +29,9 @@ const props = defineProps({
         type: Boolean,
         default: false,
     },
-    isAdmin: {
-        type: Boolean,
-        default: false,
+    pendingGpsProposals: {
+        type: Array,
+        default: () => [],
     },
     demoReset: {
         type: Object,
@@ -40,46 +39,75 @@ const props = defineProps({
     },
 });
 
+const gpsProcessingId = ref(null);
+const rejectGpsTarget = ref(null);
+const rejectGpsNote = ref("");
+
+const decideGpsProposal = (proposal, keputusan) => {
+    if (keputusan === "rejected") {
+        rejectGpsTarget.value = proposal;
+        rejectGpsNote.value = "Titik koordinat tidak sesuai alamat perusahaan.";
+        return;
+    }
+
+    router.post(
+        `/guru/koordinat/${proposal.id_perusahaan}/keputusan`,
+        { keputusan: "approved", catatan: "" },
+        {
+            preserveScroll: true,
+            onStart: () => { gpsProcessingId.value = proposal.id_perusahaan; },
+            onFinish: () => { gpsProcessingId.value = null; },
+        },
+    );
+};
+
+const confirmRejectGps = () => {
+    if (!rejectGpsTarget.value) return;
+    const id = rejectGpsTarget.value.id_perusahaan;
+    router.post(
+        `/guru/koordinat/${id}/keputusan`,
+        { keputusan: "rejected", catatan: rejectGpsNote.value },
+        {
+            preserveScroll: true,
+            onStart: () => { gpsProcessingId.value = id; },
+            onFinish: () => { gpsProcessingId.value = null; },
+            onSuccess: () => { rejectGpsTarget.value = null; },
+        },
+    );
+};
+
 const currentPage = ref(1);
 const perPage = 4;
 
-const profile = computed(() => props.guruInfo ?? guruPrototypeState.profile);
-const activityRows = computed(
-    () => props.activities ?? guruPrototypeState.recentActivities,
+const profile = computed(
+    () =>
+        props.guruInfo ?? {
+            nama_guru: "Guru Pembimbing",
+            nomor_induk_kepegawaian: "-",
+            jabatan: "Guru Pembimbing",
+            jurusan: "-",
+        },
 );
+const activityRows = computed(() => props.activities ?? []);
 
-const computedStats = computed(() => {
-    if (props.stats) return props.stats;
-    const students = guruPrototypeState.students;
-    const companies = new Set(
-        students
-            .map((s) => s.perusahaan)
-            .filter((p) => p && p !== "Belum ditetapkan"),
-    );
-    return {
-        totalSiswa: 24,
-        totalPerusahaan: Math.max(6, companies.size),
-        sedangPkl: 18,
-        praPklPending: guruPrototypeState.praPklList.filter(
-            (p) => p.status === "Pending" || p.status === "Under Review",
-        ).length,
-        izinPending: guruPrototypeState.izinRequests.filter(
-            (r) => r.status === "Menunggu approval",
-        ).length,
-        laporanUploaded: guruPrototypeState.laporanList.filter(
-            (l) => l.statusUpload === "Terunggah",
-        ).length,
-        remedialCount: guruPrototypeState.penilaianList.filter(
-            (n) => n.statusKelulusan === "Remedial",
-        ).length,
-    };
-});
+const computedStats = computed(
+    () =>
+        props.stats ?? {
+            totalSiswa: 0,
+            totalPerusahaan: 0,
+            sedangPkl: 0,
+            praPklPending: 0,
+            izinPending: 0,
+            laporanUploaded: 0,
+            remedialCount: 0,
+        },
+);
 
 const kpiRow1 = computed(() => [
     {
         value: computedStats.value.totalSiswa,
-        label: "Total Siswa Bimbingan",
-        sub: "Siswa dalam penugasan Anda",
+        label: props.isKaprodi ? "Total Siswa Jurusan" : "Total Siswa Bimbingan",
+        sub: props.isKaprodi ? "Siswa dalam program keahlian Anda" : "Siswa dalam penugasan Anda",
         icon: "users",
         href: "/guru/siswa",
     },
@@ -264,7 +292,7 @@ const executeDemoReset = () => {
         <div
             :class="
                 demoResetEnabled
-                    ? 'grid grid-cols-1 xl:grid-cols-[1fr_340px] gap-6 items-start'
+                    ? 'grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_390px] gap-6 items-start'
                     : 'flex flex-col gap-[24px]'
             "
         >
@@ -303,9 +331,65 @@ const executeDemoReset = () => {
                     {{ profile.jabatan || "Guru Pembimbing Sekolah" }}
                 </p>
                 <p class="text-[11px] font-medium text-[#0277BD] pt-0.5">
-                    {{ computedStats.totalSiswa }} siswa bimbingan •
+                    {{ computedStats.totalSiswa }} {{ props.isKaprodi ? "siswa jurusan" : "siswa bimbingan" }} •
                     {{ computedStats.totalPerusahaan }} perusahaan
                 </p>
+            </div>
+        </section>
+
+        <!-- Usulan Lokasi GPS Perusahaan Menunggu Konfirmasi Guru -->
+        <section
+            v-if="pendingGpsProposals.length > 0"
+            class="rounded-[12px] bg-[#FFFBEB] border border-[#FDE68A] p-5 flex flex-col gap-3"
+        >
+            <div>
+                <h3 class="text-[15px] font-semibold text-[#92400E]">
+                    Konfirmasi Titik Lokasi GPS Perusahaan ({{ pendingGpsProposals.length }})
+                </h3>
+                <p class="text-[12px] text-[#B45309] mt-0.5">
+                    Siswa bimbingan Anda mengajukan koordinat awal perusahaan. Periksa titiknya di Google Maps lalu setujui agar geofencing presensi aktif.
+                </p>
+            </div>
+            <div class="flex flex-col gap-2.5">
+                <div
+                    v-for="item in pendingGpsProposals"
+                    :key="item.id_perusahaan"
+                    class="rounded-[10px] bg-white border border-[#FDE68A] px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                >
+                    <div class="text-[12px]">
+                        <p class="font-semibold text-[#263238]">{{ item.nama_perusahaan }}</p>
+                        <p class="text-[#607D8B] mt-0.5">
+                            Diajukan oleh <strong>{{ item.nama_pengusul }}</strong> • Koordinat:
+                            <span class="font-mono text-[#0277BD]">{{ item.usulan_latitude }}, {{ item.usulan_longitude }}</span>
+                        </p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2 shrink-0">
+                        <a
+                            :href="item.google_maps_url"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            class="px-3 py-1.5 rounded-[7px] border border-[#0277BD] text-[#0277BD] hover:bg-[#E1F5FE] text-[12px] font-semibold"
+                        >
+                            Lihat di Maps
+                        </a>
+                        <button
+                            type="button"
+                            :disabled="gpsProcessingId === item.id_perusahaan"
+                            @click="decideGpsProposal(item, 'approved')"
+                            class="px-3.5 py-1.5 rounded-[7px] bg-[#16A34A] hover:bg-[#15803D] text-white text-[12px] font-semibold disabled:opacity-50"
+                        >
+                            Setujui Lokasi
+                        </button>
+                        <button
+                            type="button"
+                            :disabled="gpsProcessingId === item.id_perusahaan"
+                            @click="decideGpsProposal(item, 'rejected')"
+                            class="px-3 py-1.5 rounded-[7px] border border-[#FECACA] text-[#C62828] hover:bg-[#FEF2F2] text-[12px] font-semibold disabled:opacity-50"
+                        >
+                            Tolak
+                        </button>
+                    </div>
+                </div>
             </div>
         </section>
 
@@ -614,6 +698,32 @@ const executeDemoReset = () => {
                     class="px-4 py-2 rounded-[7px] bg-amber-600 text-white text-[12px] font-medium hover:bg-amber-700 transition disabled:opacity-60"
                 >
                     {{ resettingDemo ? "Mereset..." : "Ya, Reset Sekarang" }}
+                </button>
+            </template>
+        </GuruModal>
+
+        <GuruModal
+            :show="Boolean(rejectGpsTarget)"
+            title="Tolak Usulan Titik GPS"
+            :subtitle="rejectGpsTarget ? rejectGpsTarget.nama_perusahaan : ''"
+            max-width-class="max-w-md"
+            @close="rejectGpsTarget = null"
+        >
+            <div class="flex flex-col gap-2 text-[12px]">
+                <label class="font-semibold text-[#263238]">Catatan untuk siswa</label>
+                <textarea
+                    v-model="rejectGpsNote"
+                    rows="3"
+                    class="w-full rounded-[8px] border border-[#CFD8DC] px-3 py-2 text-[12px]"
+                    placeholder="Contoh: Titik lokasi belum tepat di area kantor."
+                />
+            </div>
+            <template #footer>
+                <button type="button" @click="rejectGpsTarget = null" class="px-4 py-2 rounded-[7px] border border-[#CFD8DC] text-[12px] font-medium text-[#455A64]">
+                    Batal
+                </button>
+                <button type="button" @click="confirmRejectGps" class="px-4 py-2 rounded-[7px] bg-[#C62828] text-white text-[12px] font-semibold">
+                    Tolak Usulan
                 </button>
             </template>
         </GuruModal>

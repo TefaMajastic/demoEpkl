@@ -13,6 +13,7 @@ use App\Http\Controllers\Guru\AbsensiController as GuruAbsensiController;
 use App\Http\Controllers\Guru\DashboardController as GuruDashboardController;
 use App\Http\Controllers\Guru\DemoResetController as GuruDemoResetController;
 use App\Http\Controllers\Guru\JurnalController as GuruJurnalController;
+use App\Http\Controllers\Guru\KoordinatController as GuruKoordinatController;
 use App\Http\Controllers\Guru\LaporanController as GuruLaporanController;
 use App\Http\Controllers\Guru\PenilaianController as GuruPenilaianController;
 use App\Http\Controllers\Guru\PraPklController as GuruPraPklController;
@@ -33,6 +34,7 @@ use App\Http\Controllers\Admin\AdminLaporanRevisiController;
 use App\Http\Controllers\Admin\AdminMasterDataController;
 use App\Http\Controllers\Admin\AdminPenempatanController;
 use App\Http\Controllers\Admin\AdminPengalihanController;
+use App\Http\Controllers\Admin\AdminPerusahaanController;
 use App\Http\Controllers\Admin\AdminProfilController;
 use App\Http\Controllers\Dudi\DudiPortalController;
 use App\Http\Controllers\Dudi\MagicLinkAuthController;
@@ -120,6 +122,16 @@ Route::middleware(['auth:sanctum'])->group(function () {
             ->name('siswa.index');
         Route::get('/siswa/{id}', [GuruSiswaController::class, 'show'])
             ->name('siswa.show');
+        Route::patch('/siswa/{id}/jadwal-kerja', [GuruKoordinatController::class, 'updateJadwalSiswa'])
+            ->name('siswa.jadwal-kerja');
+        Route::post('/koordinat/{perusahaanId}/keputusan', [GuruKoordinatController::class, 'decide'])
+            ->name('koordinat.keputusan');
+        Route::post('/perusahaan/{perusahaanId}/dudi-link', [GuruKoordinatController::class, 'issueDudiLink'])
+            ->name('perusahaan.dudi-link.issue');
+        Route::delete('/perusahaan/{perusahaanId}/dudi-link', [GuruKoordinatController::class, 'revokeDudiLink'])
+            ->name('perusahaan.dudi-link.revoke');
+        Route::post('/perusahaan/{perusahaanId}/dudi-pin-reset', [GuruKoordinatController::class, 'resetDudiPin'])
+            ->name('perusahaan.dudi-pin.reset');
 
         Route::redirect('/pra-pkl', '/guru/antrean')
             ->name('prapkl.index');
@@ -215,6 +227,23 @@ Route::middleware(['auth:sanctum'])->group(function () {
             ->name('revisi.preview');
         Route::get('/catatan-revisi/{id}/download', [AdminLaporanRevisiController::class, 'download'])
             ->name('revisi.download');
+
+        Route::get('/perusahaan', [AdminPerusahaanController::class, 'index'])
+            ->name('perusahaan.index');
+        Route::post('/perusahaan', [AdminPerusahaanController::class, 'store'])
+            ->name('perusahaan.store');
+        Route::patch('/perusahaan/{id}', [AdminPerusahaanController::class, 'update'])
+            ->name('perusahaan.update');
+        Route::post('/perusahaan/{id}/toggle-active', [AdminPerusahaanController::class, 'toggleActive'])
+            ->name('perusahaan.toggle-active');
+        Route::get('/perusahaan/{id}', [AdminPerusahaanController::class, 'show'])
+            ->name('perusahaan.show');
+        Route::post('/perusahaan/{id}/dudi-link', [AdminPerusahaanController::class, 'issueDudiLink'])
+            ->name('perusahaan.dudi-link.issue');
+        Route::delete('/perusahaan/{id}/dudi-link', [AdminPerusahaanController::class, 'revokeDudiLink'])
+            ->name('perusahaan.dudi-link.revoke');
+        Route::post('/perusahaan/{id}/dudi-pin-reset', [AdminPerusahaanController::class, 'resetDudiPin'])
+            ->name('perusahaan.dudi-pin.reset');
 
         Route::get('/jadwal-template', [AdminJadwalTemplateController::class, 'index'])
             ->name('jadwal-template.index');
