@@ -17,7 +17,7 @@ class JadwalController extends Controller
         $jadwal = $jadwalStorage->getKegiatan();
 
         return Inertia::render('Student/Jadwal/Jkegiatan', [
-            'tahunAjaran' => (string) ($jadwal['tahun_ajaran'] ?? '2025/2026'),
+            'tahunAjaran' => (string) ($jadwal['tahun_ajaran'] ?? $jadwalStorage->resolveDefaultTahunAjaran()),
             'jadwalItems' => array_values($jadwal['items'] ?? []),
             'catatanItems' => array_values($jadwal['catatan'] ?? []),
         ]);
@@ -28,7 +28,7 @@ class JadwalController extends Controller
         $jadwal = $jadwalStorage->getPembekalan();
 
         return Inertia::render('Student/Jadwal/Jpembekalan', [
-            'tahunAjaran' => (string) ($jadwal['tahun_ajaran'] ?? '2025/2026'),
+            'tahunAjaran' => (string) ($jadwal['tahun_ajaran'] ?? $jadwalStorage->resolveDefaultTahunAjaran()),
             'jadwalPembekalan' => array_values($jadwal['items'] ?? []),
         ]);
     }

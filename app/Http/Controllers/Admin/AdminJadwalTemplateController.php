@@ -82,21 +82,25 @@ class AdminJadwalTemplateController extends Controller
         $validated = $request->validate([
             'tahun_ajaran' => ['required', 'string', 'max:30'],
             'items' => ['required', 'array', 'min:1', 'max:50'],
-            'items.*.hari_tanggal' => ['required', 'string', 'max:120'],
-            'items.*.materi' => ['required', 'string', 'max:255'],
-            'items.*.pemateri' => ['required', 'string', 'max:150'],
-            'items.*.keterangan' => ['nullable', 'string', 'max:255'],
+            'items.*.no' => ['required', 'string', 'max:10'],
+            'items.*.kegiatan' => ['required', 'string', 'max:255'],
+            'items.*.pemateri' => ['required', 'string', 'max:255'],
+            'items.*.waktu' => ['required', 'string', 'max:120'],
+            'items.*.tempat' => ['required', 'string', 'max:120'],
         ], [
             'tahun_ajaran.required' => 'Tahun ajaran wajib diisi.',
             'items.required' => 'Minimal harus ada 1 jadwal pembekalan.',
-            'items.*.materi.required' => 'Materi pembekalan wajib diisi di setiap baris.',
+            'items.*.kegiatan.required' => 'Nama kegiatan pembekalan wajib diisi di setiap baris.',
+            'items.*.waktu.required' => 'Waktu pelaksanaan wajib diisi di setiap baris.',
+            'items.*.tempat.required' => 'Tempat pelaksanaan wajib diisi di setiap baris.',
         ]);
 
         $items = array_map(static fn (array $item) => [
-            'hari_tanggal' => trim((string) $item['hari_tanggal']),
-            'materi' => trim((string) $item['materi']),
-            'pemateri' => trim((string) $item['pemateri']),
-            'keterangan' => trim((string) ($item['keterangan'] ?? '')) ?: '-',
+            'no' => trim((string) $item['no']),
+            'kegiatan' => trim((string) $item['kegiatan']),
+            'pemateri' => trim((string) $item['pemateri']) ?: '-',
+            'waktu' => trim((string) $item['waktu']),
+            'tempat' => trim((string) $item['tempat']) ?: '-',
         ], $validated['items']);
 
         $this->jadwalService->savePembekalan([
@@ -111,7 +115,7 @@ class AdminJadwalTemplateController extends Controller
         );
 
         return redirect()->route('admin.jadwal-template.index')
-            ->with('success', 'Jadwal Pembekalan PKL berhasil disimpan.');
+            ->with('success', 'Jadwal Pembekalan PKL berhasil disimpan dan langsung tampil di portal siswa.');
     }
 
     public function uploadTemplate(Request $request, string $slot): RedirectResponse

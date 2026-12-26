@@ -64,7 +64,7 @@ const printPage = () => {
             <p
                 class="text-gray-400 font-semibold mt-2 uppercase tracking-wide text-sm"
             >
-                SMK NEGERI MAJALENGKA TAHUN AJARAN {{ props.tahunAjaran }}
+                SMK NEGERI 1 MAJALENGKA TAHUN AJARAN {{ props.tahunAjaran }}
             </p>
         </div>
 

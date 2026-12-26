@@ -98,18 +98,40 @@ class AdminManagementCrudTest extends TestCase
         $this->assertSame('2026/2027', $kegiatan['tahun_ajaran']);
         $this->assertSame('Sosialisasi PKL 2026', $kegiatan['items'][0]['kegiatan']);
 
-        // Simpan Jadwal Pembekalan
+        // Simpan Jadwal Pembekalan (format 5 kolom baku sinkron ke portal siswa)
         $this->actingAs($ctx['admin'])
             ->put('/admin/jadwal-template/pembekalan', [
                 'tahun_ajaran' => '2026/2027',
                 'items' => [
-                    ['hari_tanggal' => 'Senin, 1 Jul 2026', 'materi' => 'Etika Industri', 'pemateri' => 'Humas', 'keterangan' => 'Wajib'],
+                    [
+                        'no' => '01',
+                        'kegiatan' => 'Etika Industri',
+                        'pemateri' => 'Humas',
+                        'waktu' => '08.00 - 09.00',
+                        'tempat' => 'Aula SMK',
+                    ],
                 ],
             ])
             ->assertRedirect('/admin/jadwal-template');
 
         $pembekalan = app(JadwalStorageService::class)->getPembekalan();
-        $this->assertSame('Etika Industri', $pembekalan['items'][0]['materi']);
+        $this->assertSame('01', $pembekalan['items'][0]['no']);
+        $this->assertSame('Etika Industri', $pembekalan['items'][0]['kegiatan']);
+        $this->assertSame('08.00 - 09.00', $pembekalan['items'][0]['waktu']);
+        $this->assertSame('Aula SMK', $pembekalan['items'][0]['tempat']);
+
+        // Pastikan normalisasi fallback format JSON lama tetap terbaca utuh di siswa
+        Storage::disk('local')->put(JadwalStorageService::PEMBEKALAN_PATH, json_encode([
+            'tahun_ajaran' => '2026/2027',
+            'items' => [
+                ['hari_tanggal' => '09.00 - 10.00', 'materi' => 'K3LH', 'pemateri' => 'Kaprodi', 'keterangan' => 'Bengkel'],
+            ],
+        ]));
+        $legacyNormalized = app(JadwalStorageService::class)->getPembekalan();
+        $this->assertSame('01', $legacyNormalized['items'][0]['no']);
+        $this->assertSame('K3LH', $legacyNormalized['items'][0]['kegiatan']);
+        $this->assertSame('09.00 - 10.00', $legacyNormalized['items'][0]['waktu']);
+        $this->assertSame('Bengkel', $legacyNormalized['items'][0]['tempat']);
 
         // Upload & hapus template PDF (tolak non-PDF)
         $badFile = UploadedFile::fake()->create('bukan.txt', 10, 'text/plain');
@@ -251,5 +273,40 @@ class AdminManagementCrudTest extends TestCase
         $this->actingAs($ctx['admin'])
             ->post("/admin/master-data/accounts/{$ctx['admin']->id_user}/reset-password", ['password' => 'CobaReset'])
             ->assertSessionHasErrors('user');
+
+        // Anti-typo guards: kelas tidak cocok dengan jurusan terpilih, perusahaan duplikat, & koordinat [0, 0]
+        $tkj = Jurusan::where('kode_jurusan', 'TKJ')->firstOrFail();
+        $this->actingAs($ctx['admin'])
+            ->post('/admin/master-data/siswa', [
+                'nis' => '102429888',
+                'nama_lengkap' => 'Siswa Salah Jurusan',
+                'kelas_siswa' => '12 rpl 1',
+                'id_jurusan' => $tkj->id_jurusan,
+            ])
+            ->assertSessionHasErrors('kelas_siswa');
+
+        $this->actingAs($ctx['admin'])
+            ->post('/admin/master-data/siswa', [
+                'nis' => '102429888',
+                'nama_lengkap' => '  Siswa   Dinormalisasi  ',
+                'kelas_siswa' => '11 tkj 2',
+                'id_jurusan' => $tkj->id_jurusan,
+            ])
+            ->assertRedirect('/admin/master-data');
+        $this->assertDatabaseHas('siswa', ['nis' => '102429888', 'kelas_siswa' => 'XI TKJ 2', 'nama_lengkap' => 'Siswa Dinormalisasi']);
+
+        $this->actingAs($ctx['admin'])
+            ->post('/admin/perusahaan', [
+                'nama_perusahaan' => 'PT. Mitra Baru Nusantara',
+            ])
+            ->assertSessionHasErrors('nama_perusahaan');
+
+        $this->actingAs($ctx['admin'])
+            ->post('/admin/perusahaan', [
+                'nama_perusahaan' => 'PT Koordinat Nol',
+                'latitude' => 0,
+                'longitude' => 0,
+            ])
+            ->assertSessionHasErrors('latitude');
     }
 }

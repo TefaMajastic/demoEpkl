@@ -8,15 +8,16 @@ const props = defineProps({
     activeTahunAjaran: { type: String, default: "2026/2027" },
 });
 
+const mapRow = (row, idx) => ({
+    no: String(row.no || String(idx + 1).padStart(2, "0")),
+    kegiatan: row.kegiatan || row.materi || "",
+    pemateri: row.pemateri || "",
+    waktu: row.waktu || row.hari_tanggal || "",
+    tempat: row.tempat || row.keterangan || "",
+});
+
 const tahunAjaran = ref(props.pembekalan?.tahun_ajaran || props.activeTahunAjaran);
-const items = ref(
-    (props.pembekalan?.items || []).map((row) => ({
-        hari_tanggal: row.hari_tanggal || "",
-        materi: row.materi || "",
-        pemateri: row.pemateri || "",
-        keterangan: row.keterangan || "",
-    })),
-);
+const items = ref((props.pembekalan?.items || []).map(mapRow));
 const saving = ref(false);
 const errorMsg = ref("");
 
@@ -25,22 +26,21 @@ watch(
     (val) => {
         if (!val) return;
         tahunAjaran.value = val.tahun_ajaran || props.activeTahunAjaran;
-        items.value = (val.items || []).map((row) => ({
-            hari_tanggal: row.hari_tanggal || "",
-            materi: row.materi || "",
-            pemateri: row.pemateri || "",
-            keterangan: row.keterangan || "",
-        }));
+        items.value = (val.items || []).map(mapRow);
     },
 );
 
 const addRow = () => {
-    items.value.push({ hari_tanggal: "", materi: "", pemateri: "", keterangan: "-" });
+    const nextNo = String(items.value.length + 1).padStart(2, "0");
+    items.value.push({ no: nextNo, kegiatan: "", pemateri: "", waktu: "", tempat: "Aula" });
 };
 
 const removeRow = (idx) => {
     if (items.value.length <= 1) return;
     items.value.splice(idx, 1);
+    items.value.forEach((row, i) => {
+        row.no = String(i + 1).padStart(2, "0");
+    });
 };
 
 const save = () => {
@@ -69,7 +69,7 @@ const save = () => {
             <div>
                 <h2 class="text-[16px] font-semibold text-[#263238]">Jadwal Pembekalan PKL</h2>
                 <p class="text-[12px] text-[#607D8B] mt-0.5">
-                    Isi tanggal, materi, dan pemateri pembekalan sebelum siswa berangkat ke perusahaan.
+                    Format 5 kolom baku (No, Kegiatan, Pemateri, Waktu, Tempat) yang langsung sinkron ke halaman cetak Portal Siswa.
                 </p>
             </div>
             <div class="flex items-center gap-2">
@@ -91,48 +91,56 @@ const save = () => {
             <table class="min-w-full text-left border-collapse">
                 <thead class="bg-[#005272] text-white text-[12px] font-medium">
                     <tr>
-                        <th class="px-3 py-3 w-48">Hari / Tanggal</th>
-                        <th class="px-3 py-3">Materi Pembekalan</th>
-                        <th class="px-3 py-3 w-48">Pemateri</th>
-                        <th class="px-3 py-3 w-44">Keterangan</th>
+                        <th class="px-3 py-3 w-16 text-center">No</th>
+                        <th class="px-3 py-3">Kegiatan</th>
+                        <th class="px-3 py-3 w-56">Pemateri</th>
+                        <th class="px-3 py-3 w-44">Waktu Pelaksanaan</th>
+                        <th class="px-3 py-3 w-40">Tempat</th>
                         <th class="px-3 py-3 w-20 text-center">Hapus</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-[#EEF2F5] text-[13px]">
                     <tr v-for="(row, idx) in items" :key="idx" class="hover:bg-[#FAFCFE]">
-                        <td class="px-3 py-2.5">
+                        <td class="px-3 py-2.5 text-center align-top">
                             <input
-                                v-model="row.hari_tanggal"
+                                v-model="row.no"
                                 type="text"
-                                placeholder="Senin, 1 Jul 2026"
+                                class="w-12 h-9 px-2 text-center rounded-[7px] border border-[#CFD8DC] text-[12px]"
+                            />
+                        </td>
+                        <td class="px-3 py-2.5 align-top">
+                            <input
+                                v-model="row.kegiatan"
+                                type="text"
+                                placeholder="Etos Kerja di DU/DI"
                                 class="w-full h-9 px-3 rounded-[7px] border border-[#CFD8DC] text-[13px]"
                             />
                         </td>
-                        <td class="px-3 py-2.5">
-                            <input
-                                v-model="row.materi"
-                                type="text"
-                                placeholder="Etika Kerja & K3"
-                                class="w-full h-9 px-3 rounded-[7px] border border-[#CFD8DC] text-[13px]"
-                            />
-                        </td>
-                        <td class="px-3 py-2.5">
-                            <input
+                        <td class="px-3 py-2.5 align-top">
+                            <textarea
                                 v-model="row.pemateri"
-                                type="text"
-                                placeholder="Wakasek Humas"
-                                class="w-full h-9 px-3 rounded-[7px] border border-[#CFD8DC] text-[13px]"
-                            />
+                                rows="2"
+                                placeholder="Nama pemateri (bisa multi-baris)"
+                                class="w-full px-3 py-1.5 rounded-[7px] border border-[#CFD8DC] text-[13px] resize-y"
+                            ></textarea>
                         </td>
-                        <td class="px-3 py-2.5">
+                        <td class="px-3 py-2.5 align-top">
                             <input
-                                v-model="row.keterangan"
+                                v-model="row.waktu"
                                 type="text"
-                                placeholder="Wajib hadir"
+                                placeholder="08.00 - 08.30"
                                 class="w-full h-9 px-3 rounded-[7px] border border-[#CFD8DC] text-[13px]"
                             />
                         </td>
-                        <td class="px-3 py-2.5 text-center">
+                        <td class="px-3 py-2.5 align-top">
+                            <input
+                                v-model="row.tempat"
+                                type="text"
+                                placeholder="Aula / Bengkel"
+                                class="w-full h-9 px-3 rounded-[7px] border border-[#CFD8DC] text-[13px]"
+                            />
+                        </td>
+                        <td class="px-3 py-2.5 text-center align-top">
                             <button
                                 type="button"
                                 :disabled="items.length <= 1"
