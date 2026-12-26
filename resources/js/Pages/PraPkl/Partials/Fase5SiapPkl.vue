@@ -114,9 +114,21 @@ const info = computed(() => {
                 </p>
             </div>
             
-            <a :href="url_panduan_pkl" target="_blank" class="relative z-10 flex-shrink-0 px-6 py-3 bg-[#E8F2FF] text-[#3A6CE5] font-bold rounded-lg shadow hover:bg-white transition-colors flex items-center gap-2">
+            <a
+                v-if="url_panduan_pkl && url_panduan_pkl !== '#'"
+                :href="url_panduan_pkl"
+                target="_blank"
+                rel="noopener"
+                class="relative z-10 flex-shrink-0 px-6 py-3 bg-[#E8F2FF] text-[#3A6CE5] font-bold rounded-lg shadow hover:bg-white transition-colors flex items-center gap-2"
+            >
                 Download Panduan
             </a>
+            <span
+                v-else
+                class="relative z-10 flex-shrink-0 px-5 py-3 bg-white/15 text-white/90 text-sm font-semibold rounded-lg border border-white/25"
+            >
+                Panduan belum tersedia
+            </span>
         </div>
         
     </div>

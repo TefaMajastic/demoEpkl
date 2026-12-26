@@ -29,6 +29,8 @@ const form = useForm({
 });
 
 const showConfirmModal = ref(false);
+const showDeleteModal = ref(false);
+const deleteTarget = ref(null);
 const showAlertModal = ref(false);
 const alertMessage = ref('');
 
@@ -43,7 +45,7 @@ const handleFilesUpdate = (files) => {
 
 const openConfirmModal = () => {
     if (form.dokumen_pendukung.length === 0) {
-        alert("Pilih file terlebih dahulu.");
+        showError("Pilih file terlebih dahulu.");
         return;
     }
     showConfirmModal.value = true;
@@ -88,20 +90,21 @@ const submitFiles = () => {
 };
 
 const deleteFile = (id_file) => {
-    if (confirm("Apakah Anda yakin ingin menghapus dokumen ini?")) {
-        axios.delete(`/prapkl/file/${id_file}`)
-            .then(() => {
-                router.reload({ only: ['step_aktif', 'status_approval', 'catatan_penolakan', 'riwayat_upload'] });
-            })
-            .catch((error) => {
-                console.error("Delete error:", error);
-                alert("Gagal menghapus dokumen.");
-            });
-    }
+    deleteTarget.value = id_file;
+    showDeleteModal.value = true;
 };
 
-const deleteAllFiles = async () => {
-    if (confirm("Apakah Anda yakin ingin menghapus SEMUA dokumen dalam riwayat unggahan ini?")) {
+const deleteAllFiles = () => {
+    deleteTarget.value = 'all';
+    showDeleteModal.value = true;
+};
+
+const executeDelete = async () => {
+    const target = deleteTarget.value;
+    showDeleteModal.value = false;
+    deleteTarget.value = null;
+
+    if (target === 'all') {
         try {
             for (const file of props.riwayat_upload) {
                 if (file.can_delete) {
@@ -111,8 +114,20 @@ const deleteAllFiles = async () => {
             router.reload({ only: ['step_aktif', 'status_approval', 'catatan_penolakan', 'riwayat_upload'] });
         } catch (error) {
             console.error("Delete all error:", error);
-            alert("Terjadi kesalahan saat menghapus dokumen.");
+            showError("Terjadi kesalahan saat menghapus dokumen.");
         }
+        return;
+    }
+
+    if (target) {
+        axios.delete(`/prapkl/file/${target}`)
+            .then(() => {
+                router.reload({ only: ['step_aktif', 'status_approval', 'catatan_penolakan', 'riwayat_upload'] });
+            })
+            .catch((error) => {
+                console.error("Delete error:", error);
+                showError("Gagal menghapus dokumen.");
+            });
     }
 };
 </script>
@@ -130,11 +145,23 @@ const deleteAllFiles = async () => {
             <ul class="space-y-4">
                 <li class="flex items-start gap-3">
                     <Icon name="stepper/check_circle" class="w-5 h-5 mt-0.5" />
-                    <span class="text-sm font-medium text-gray-800">Masukan file pendukung berupa Surat Izin Orang Tua. Berikut template izin orang tua <a :href="props.url_template_izin" class="text-primary hover:underline">download</a></span>
+                    <span class="text-sm font-medium text-gray-800">
+                        Masukkan file pendukung berupa Surat Izin Orang Tua.
+                        <template v-if="props.url_template_izin">
+                            Berikut template izin orang tua <a :href="props.url_template_izin" target="_blank" rel="noopener" class="text-primary hover:underline">download</a>
+                        </template>
+                        <span v-else class="text-gray-400 italic">(template belum tersedia)</span>
+                    </span>
                 </li>
                 <li class="flex items-start gap-3">
                     <Icon name="stepper/check_circle" class="w-5 h-5 mt-0.5" />
-                    <span class="text-sm font-medium text-gray-800">Masukan file pendukung berupa Surat Pengantar Perusahaan. Berikut template surat pengantar perusahaan <a :href="props.url_template_pengantar" class="text-primary hover:underline">download</a></span>
+                    <span class="text-sm font-medium text-gray-800">
+                        Masukkan file pendukung berupa Surat Pengantar Perusahaan.
+                        <template v-if="props.url_template_pengantar">
+                            Berikut template surat pengantar perusahaan <a :href="props.url_template_pengantar" target="_blank" rel="noopener" class="text-primary hover:underline">download</a>
+                        </template>
+                        <span v-else class="text-gray-400 italic">(template belum tersedia)</span>
+                    </span>
                 </li>
             </ul>
         </div>
@@ -246,6 +273,36 @@ const deleteAllFiles = async () => {
                         class="px-8 py-2.5 rounded-lg bg-success text-white font-medium hover:bg-green-600 transition-colors"
                     >
                         Kirim
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Modal Konfirmasi Hapus -->
+        <div v-if="showDeleteModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black bg-opacity-50">
+            <div class="bg-white rounded-2xl w-full max-w-sm p-8 text-center shadow-2xl transform transition-all">
+                <div class="w-16 h-16 mx-auto mb-4 bg-danger rounded-full flex items-center justify-center">
+                    <Icon name="stepper/alert_box" class="w-8 h-8 text-white" />
+                </div>
+                <h3 class="text-xl font-bold text-gray-900 mb-2">Hapus Dokumen?</h3>
+                <p class="text-gray-600 mb-8 text-sm">
+                    {{ deleteTarget === 'all' ? 'Apakah Anda yakin ingin menghapus semua dokumen dalam riwayat unggahan ini?' : 'Apakah Anda yakin ingin menghapus dokumen ini?' }}
+                </p>
+
+                <div class="flex justify-center gap-4">
+                    <button
+                        type="button"
+                        @click="showDeleteModal = false"
+                        class="px-6 py-2.5 rounded-lg border border-gray-300 text-gray-700 font-medium hover:bg-gray-50 transition-colors"
+                    >
+                        Batal
+                    </button>
+                    <button
+                        type="button"
+                        @click="executeDelete"
+                        class="px-6 py-2.5 rounded-lg bg-danger text-white font-medium hover:bg-red-600 transition-colors"
+                    >
+                        Hapus
                     </button>
                 </div>
             </div>

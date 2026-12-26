@@ -21,9 +21,9 @@ const todayState = () =>
     (props.sudahCheckIn ? "can_checkout" : "can_checkin");
 
 // ================= STATE & NAVIGASI =================
-const openPenilaian = ref(true);
-const openJadwal = ref(false);
-const openProfile = ref(false);
+const openPenilaian = ref(page.url.startsWith("/penilaian"));
+const openJadwal = ref(page.url.startsWith("/jadwal"));
+const openProfile = ref(page.url.startsWith("/profile"));
 const isActive = (url) => page.url.startsWith(url);
 const closeMobile = () => emit("closeMobileMenu");
 const handleOpenPresensi = (mode) => {
@@ -226,6 +226,33 @@ const handleOpenPresensi = (mode) => {
             </Link>
 
             <Link
+                href="/visit"
+                @click="closeMobile"
+                :class="['sidebar-link', isActive('/visit') && 'active']"
+            >
+                <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    class="w-5 h-5 shrink-0"
+                    fill="none"
+                    viewBox="0 0 24 24"
+                    stroke="currentColor"
+                    stroke-width="2"
+                >
+                    <path
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"
+                    />
+                    <path
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"
+                    />
+                </svg>
+                <span class="font-bold">Visit Guru</span>
+            </Link>
+
+            <Link
                 href="/bimbingan"
                 @click="closeMobile"
                 :class="['sidebar-link', isActive('/bimbingan') && 'active']"
@@ -236,6 +263,7 @@ const handleOpenPresensi = (mode) => {
 
             <div class="space-y-1">
                 <button
+                    type="button"
                     @click="openJadwal = !openJadwal"
                     class="sidebar-link w-full justify-between"
                 >
@@ -254,30 +282,31 @@ const handleOpenPresensi = (mode) => {
                     class="ml-10 space-y-1 border-l-2 border-gray-50 pl-2"
                 >
                     <Link
-                        :href="route('jadwal.kegiatan')"
+                        href="/jadwal/jadwal-kegiatan"
                         @click="closeMobile"
                         :class="[
                             'sub-link',
                             page.url === '/jadwal/jadwal-kegiatan' &&
                                 'sub-active',
                         ]"
-                        >Edit J. Kegiatan</Link
+                        >Jadwal Kegiatan</Link
                     >
                     <Link
-                        :href="route('jadwal.pembekalan')"
+                        href="/jadwal/jadwal-pembekalan"
                         @click="closeMobile"
                         :class="[
                             'sub-link',
                             page.url === '/jadwal/jadwal-pembekalan' &&
                                 'sub-active',
                         ]"
-                        >Edit J. Pembekalan</Link
+                        >Jadwal Pembekalan</Link
                     >
                 </div>
             </div>
 
             <div class="space-y-1">
                 <button
+                    type="button"
                     @click="openProfile = !openProfile"
                     class="sidebar-link w-full justify-between"
                 >
@@ -296,7 +325,7 @@ const handleOpenPresensi = (mode) => {
                     class="ml-10 space-y-1 border-l-2 border-gray-50 pl-2"
                 >
                     <Link
-                        :href="route('profile.index')"
+                        href="/profile"
                         @click="closeMobile"
                         :class="[
                             'sub-link',
@@ -305,7 +334,7 @@ const handleOpenPresensi = (mode) => {
                         >Profile Siswa</Link
                     >
                     <Link
-                        :href="route('profile.usaha.index')"
+                        href="/profile/perusahaan"
                         @click="closeMobile"
                         :class="[
                             'sub-link',

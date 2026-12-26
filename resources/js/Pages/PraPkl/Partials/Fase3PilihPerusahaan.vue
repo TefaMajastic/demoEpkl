@@ -18,10 +18,11 @@ const activeCategory = ref('Semua Kategori');
 
 const selectedCompany = ref(null);
 
-// Modal state
+// Modal & error state
 const showConfirmModal = ref(false);
 const pendingCompanyId = ref(null);
 const pendingCompanyName = ref('');
+const errorMessage = ref('');
 
 const fetchDaftarPerusahaan = async () => {
     isLoading.value = true;
@@ -38,12 +39,13 @@ const fetchDaftarPerusahaan = async () => {
 
 const fetchDetailPerusahaan = async (id_perusahaan) => {
     isDetailLoading.value = true;
+    errorMessage.value = '';
     try {
         const response = await axios.get(`/prapkl/perusahaan/${id_perusahaan}`);
         selectedCompany.value = response.data;
     } catch (error) {
         console.error("Gagal memuat detail perusahaan:", error);
-        alert("Gagal memuat detail perusahaan.");
+        errorMessage.value = "Gagal memuat detail perusahaan. Silakan coba lagi.";
     } finally {
         isDetailLoading.value = false;
     }
@@ -93,7 +95,7 @@ const executePilihPerusahaan = () => {
         .catch(err => {
             console.error(err);
             closeConfirmModal();
-            alert(err.response?.data?.error || "Gagal memilih perusahaan.");
+            errorMessage.value = err.response?.data?.error || "Gagal memilih perusahaan.";
         });
 };
 </script>
@@ -101,6 +103,16 @@ const executePilihPerusahaan = () => {
 <template>
     <div class="flex flex-col gap-6">
         
+        <div
+            v-if="errorMessage"
+            class="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 flex items-center justify-between gap-3"
+        >
+            <span>{{ errorMessage }}</span>
+            <button type="button" @click="errorMessage = ''" class="text-xs font-semibold text-red-600 hover:underline shrink-0">
+                Tutup
+            </button>
+        </div>
+
         <!-- Alert Status Ditolak -->
         <div v-if="props.status_approval === 'rejected'" class="bg-[#FF0000] rounded-xl p-4 flex gap-4 items-start mb-6 shadow-sm text-white">
             <Icon name="stepper/alert_box" class="w-6 h-6 flex-shrink-0 mt-0.5" />
