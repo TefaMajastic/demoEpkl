@@ -5,6 +5,8 @@ namespace App\Services\Guru;
 use App\Models\File;
 use App\Models\Guru;
 use App\Models\PengajuanPerusahaan;
+use App\Models\PeriodePkl;
+use App\Models\Pkl;
 use App\Models\PraPkl;
 use App\Models\Siswa;
 use App\Models\User;
@@ -15,6 +17,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use ZipArchive;
 
 /**
@@ -25,6 +28,38 @@ class GuruPraPklService
 {
     public function __construct(private readonly S3UrlResolver $s3UrlResolver)
     {
+    }
+
+    public function resolveGuruForUser(?User $user): ?Guru
+    {
+        return $user ? Guru::where('id_user', $user->id_user)->first() : null;
+    }
+
+    /**
+     * Daftar guru pembimbing aktif yang tersedia untuk ditetapkan saat ACC Tahap 2.
+     *
+     * @return array<int, array{id_guru: int, nama_guru: string, nip: string, jurusan: string}>
+     */
+    public function getActiveGuruOptions(?int $scopeJurusanId): array
+    {
+        $baseQuery = Guru::with('jurusan')
+            ->whereRaw("LOWER(COALESCE(status, 'aktif')) = 'aktif'")
+            ->orderBy('nama_guru');
+
+        $gurus = $scopeJurusanId
+            ? (clone $baseQuery)->where('id_jurusan', $scopeJurusanId)->get()
+            : collect();
+
+        if ($gurus->isEmpty()) {
+            $gurus = $baseQuery->get();
+        }
+
+        return $gurus->map(fn (Guru $g) => [
+            'id_guru' => (int) $g->id_guru,
+            'nama_guru' => $g->nama_guru,
+            'nip' => $g->nip ?? '-',
+            'jurusan' => $g->jurusan?->nama_jurusan ?? '-',
+        ])->values()->all();
     }
 
     public function resolveScopeJurusanId(?User $user): ?int
@@ -161,7 +196,7 @@ class GuruPraPklService
     public function buildReviewPayload(int $id, int $tahap): array
     {
         if ($tahap === 2) {
-            $model = PengajuanPerusahaan::with(['prapkl.siswa.jurusan', 'dokumenSyarat'])->findOrFail($id);
+            $model = PengajuanPerusahaan::with(['prapkl.siswa.jurusan', 'dokumenSyarat', 'pkl', 'perusahaan'])->findOrFail($id);
             $siswa = $model->prapkl->siswa ?? null;
         } else {
             $model = PraPkl::with(['siswa.jurusan', 'dokumenSyarat'])->findOrFail($id);
@@ -184,10 +219,15 @@ class GuruPraPklService
 
         return [
             'id_prapkl' => $model->getKey(),
+            'tahap' => $tahap,
+            'nama_perusahaan' => $tahap === 2 ? ($model->perusahaan?->nama_perusahaan ?? null) : null,
+            'assigned_id_guru' => $tahap === 2 && $model->pkl?->id_guru ? (int) $model->pkl->id_guru : null,
             'profil_siswa' => [
                 'nama_lengkap' => $siswa->nama_lengkap ?? 'Tanpa Nama',
                 'jurusan' => $siswa?->jurusan?->nama_jurusan ?? 'Tanpa Jurusan',
-                'waktu_submit' => $model->updated_at->diffForHumans(),
+                'waktu_submit' => $model->updated_at
+                    ? $model->updated_at->copy()->locale('id')->diffForHumans()
+                    : 'Baru saja',
             ],
             'catatan_sebelumnya' => $model->catatan,
             'berkas' => $berkas,
@@ -197,30 +237,81 @@ class GuruPraPklService
     /**
      * @param  array<int, int|string>  $ids
      */
-    public function applyDecision(array $ids, int $tahap, string $keputusan, ?string $catatan, ?User $user): int
-    {
-        $guru = $user ? Guru::where('id_user', $user->id_user)->first() : null;
+    public function applyDecision(
+        array $ids,
+        int $tahap,
+        string $keputusan,
+        ?string $catatan,
+        ?User $user,
+        ?int $assignedGuruId = null
+    ): int {
+        $approverGuru = $this->resolveGuruForUser($user);
+        $targetGuru = null;
 
-        foreach ($ids as $id) {
-            $updateData = ['status_approval' => $keputusan];
-
-            if ($keputusan === 'rejected') {
-                $updateData['catatan'] = $catatan;
-            } elseif ($keputusan === 'approved') {
-                if ($guru) {
-                    $updateData['approved_by_kaprodi'] = $guru->id_guru;
-                }
-                $updateData['catatan'] = null;
+        if ($tahap === 2 && $keputusan === 'approved') {
+            $resolvedGuruId = $assignedGuruId;
+            if ($resolvedGuruId === null && $user && ! $user->hasRole('kaprodi') && $approverGuru) {
+                $resolvedGuruId = (int) $approverGuru->id_guru;
             }
 
-            if ($tahap === 2) {
-                PengajuanPerusahaan::where('id_pengajuan', $id)->update($updateData);
-            } else {
-                PraPkl::where('id_prapkl', $id)->update($updateData);
+            if ($resolvedGuruId === null) {
+                throw ValidationException::withMessages([
+                    'id_guru' => 'Pilih Guru Pembimbing Sekolah terlebih dahulu sebelum menyetujui penempatan PKL (Tahap 2).',
+                ]);
+            }
+
+            $targetGuru = Guru::find($resolvedGuruId);
+            if (! $targetGuru || strtolower(trim((string) ($targetGuru->status ?? 'aktif'))) !== 'aktif') {
+                throw ValidationException::withMessages([
+                    'id_guru' => 'Guru Pembimbing Sekolah yang dipilih harus berstatus aktif.',
+                ]);
             }
         }
 
-        return count($ids);
+        return DB::transaction(function () use ($ids, $tahap, $keputusan, $catatan, $approverGuru, $targetGuru): int {
+            foreach ($ids as $id) {
+                $updateData = ['status_approval' => $keputusan];
+
+                if ($keputusan === 'rejected') {
+                    $updateData['catatan'] = $catatan;
+                } elseif ($keputusan === 'approved') {
+                    if ($approverGuru) {
+                        $updateData['approved_by_kaprodi'] = $approverGuru->id_guru;
+                    }
+                    $updateData['catatan'] = null;
+                }
+
+                if ($tahap === 2) {
+                    $updateData['tanggal_respon'] = now()->toDateString();
+                    PengajuanPerusahaan::where('id_pengajuan', $id)->update($updateData);
+
+                    if ($keputusan === 'approved' && $targetGuru) {
+                        $pengajuan = PengajuanPerusahaan::with(['prapkl.periode', 'pkl'])->find($id);
+                        if ($pengajuan) {
+                            $periode = $pengajuan->prapkl?->periode
+                                ?? PeriodePkl::query()->where('is_active', true)->orderByDesc('id_periode')->first();
+
+                            if (! $pengajuan->pkl) {
+                                Pkl::create([
+                                    'id_pengajuan' => $pengajuan->id_pengajuan,
+                                    'id_guru' => (int) $targetGuru->id_guru,
+                                    'id_pembimbing' => null,
+                                    'status' => 'aktif',
+                                    'tanggal_mulai' => $periode?->tanggal_mulai ?? now()->toDateString(),
+                                    'tanggal_selesai' => $periode?->tanggal_selesai ?? now()->addMonths(4)->toDateString(),
+                                ]);
+                            } elseif ((int) $pengajuan->pkl->id_guru !== (int) $targetGuru->id_guru) {
+                                $pengajuan->pkl->update(['id_guru' => (int) $targetGuru->id_guru]);
+                            }
+                        }
+                    }
+                } else {
+                    PraPkl::where('id_prapkl', $id)->update($updateData);
+                }
+            }
+
+            return count($ids);
+        });
     }
 
     /**
@@ -229,8 +320,8 @@ class GuruPraPklService
     public function createZipArchive(iterable $entries): ?array
     {
         $zip = new ZipArchive;
-        $zipFileName = 'berkas_prapkl_' . time() . '.zip';
-        $zipFilePath = storage_path('app/public/' . $zipFileName);
+        $zipFileName = 'berkas_prapkl_' . time() . '_' . Str::random(6) . '.zip';
+        $zipFilePath = rtrim(sys_get_temp_dir(), DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR . $zipFileName;
 
         if ($zip->open($zipFilePath, ZipArchive::CREATE) !== true) {
             return null;

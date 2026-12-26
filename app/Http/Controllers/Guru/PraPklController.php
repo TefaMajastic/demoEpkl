@@ -52,14 +52,19 @@ class PraPklController extends Controller
                     'jurusan' => $siswa?->jurusan?->nama_jurusan ?? 'Tanpa Jurusan',
                 ],
                 'waktu_submit' => $item->updated_at
-                    ? $item->updated_at->diffForHumans()
-                    : ($item->created_at ? $item->created_at->diffForHumans() : 'Baru saja'),
+                    ? $item->updated_at->copy()->locale('id')->diffForHumans()
+                    : ($item->created_at ? $item->created_at->copy()->locale('id')->diffForHumans() : 'Baru saja'),
                 'status_approval' => $item->status_approval,
                 'tahap' => $tahap,
             ];
         });
 
+        $user = Auth::user();
         $options = $this->praPklService->getFilterOptions($scopeJurusanId);
+        $guruProfil = $this->praPklService->resolveGuruForUser($user);
+        $defaultGuruId = ($user && ! $user->hasRole('kaprodi') && $guruProfil)
+            ? (int) $guruProfil->id_guru
+            : null;
 
         return Inertia::render('Guru/PraPkl/Antrean', [
             'filters' => [
@@ -72,6 +77,8 @@ class PraPklController extends Controller
                 'kelas_options' => $options['kelas_options'],
                 'angkatan_options' => $options['angkatan_options'],
             ],
+            'guru_options' => $this->praPklService->getActiveGuruOptions($scopeJurusanId),
+            'default_guru_id' => $defaultGuruId,
             'daftar_antrean' => [
                 'data' => $data,
                 'current_page' => $paginator->currentPage(),
@@ -95,15 +102,19 @@ class PraPklController extends Controller
     }
 
     /**
-     * Endpoint GET: Menampilkan halaman pratinjau dokumen (Review Fullscreen)
+     * Endpoint GET: Mengambil payload pratinjau dokumen untuk panel split-screen review.
+     * Jika diakses langsung melalui browser tanpa permintaan JSON, arahkan kembali ke halaman Antrean.
      */
     public function review(Request $request, $id)
     {
         $tahap = (int) $request->query('tahap', 1);
         $this->praPklService->assertCanAccessItem((int) $id, $tahap, Auth::user());
 
-        return Inertia::render(
-            'Guru/PraPkl/Review',
+        if (! $request->expectsJson() && ! $request->header('X-Inertia')) {
+            return redirect()->route('guru.prapkl.antrean', ['tahap' => $tahap]);
+        }
+
+        return response()->json(
             $this->praPklService->buildReviewPayload((int) $id, $tahap)
         );
     }
@@ -125,7 +136,8 @@ class PraPklController extends Controller
             $tahap,
             $validated['keputusan'],
             $validated['catatan'] ?? null,
-            $user
+            $user,
+            isset($validated['id_guru']) ? (int) $validated['id_guru'] : null
         );
 
         return response()->json([
@@ -170,9 +182,15 @@ class PraPklController extends Controller
         }
 
         return response()->streamDownload(function () use ($archive) {
-            $stream = fopen($archive['path'], 'r');
-            fpassthru($stream);
-            fclose($stream);
+            try {
+                $stream = fopen($archive['path'], 'r');
+                if ($stream !== false) {
+                    fpassthru($stream);
+                    fclose($stream);
+                }
+            } finally {
+                @unlink($archive['path']);
+            }
         }, $archive['name'], ['Content-Type' => 'application/zip']);
     }
 
@@ -230,9 +248,15 @@ class PraPklController extends Controller
         }
 
         return response()->streamDownload(function () use ($archive) {
-            $stream = fopen($archive['path'], 'r');
-            fpassthru($stream);
-            fclose($stream);
+            try {
+                $stream = fopen($archive['path'], 'r');
+                if ($stream !== false) {
+                    fpassthru($stream);
+                    fclose($stream);
+                }
+            } finally {
+                @unlink($archive['path']);
+            }
         }, $archive['name'], ['Content-Type' => 'application/zip']);
     }
 }

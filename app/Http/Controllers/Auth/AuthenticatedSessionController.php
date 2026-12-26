@@ -90,7 +90,7 @@ class AuthenticatedSessionController extends Controller
 
         // 6. LOGIKA ROLE PEMBIMBING DUDI
         if ($user->hasRole('pembimbing_dudi')) {
-            return redirect('/dudi/jurnal');
+            return redirect('/dudi/dashboard');
         }
 
         // JIKA YANG LOGIN TIDAK DIKENALI

@@ -2,7 +2,15 @@
 
 namespace Tests\Feature\Guru;
 
+use App\Models\Guru;
+use App\Models\Jurusan;
+use App\Models\PengajuanPerusahaan;
+use App\Models\PeriodePkl;
+use App\Models\Perusahaan;
+use App\Models\Pkl;
+use App\Models\PraPkl;
 use App\Models\Role;
+use App\Models\Siswa;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
@@ -118,5 +126,108 @@ class GuruPortalUiTest extends TestCase
                 ->component('Guru/Siswa/Index')
                 ->where('initialStatus', 'Selesai')
             );
+    }
+
+    public function test_guru_review_route_redirects_direct_browser_and_stage2_approval_creates_pkl_with_guru(): void
+    {
+        $jurusan = Jurusan::firstOrCreate(
+            ['kode_jurusan' => 'RPL'],
+            ['nama_jurusan' => 'Rekayasa Perangkat Lunak']
+        );
+        $periode = PeriodePkl::create([
+            'nama_periode' => 'PKL 2026/2027',
+            'tahun_ajaran' => '2026/2027',
+            'semester' => 'Ganjil',
+            'tanggal_mulai' => '2026-07-01',
+            'tanggal_selesai' => '2026-12-31',
+            'is_active' => true,
+        ]);
+
+        $kaprodiUser = $this->createUserWithRole('kaprodi');
+        $kaprodiGuru = Guru::create([
+            'id_user' => $kaprodiUser->id_user,
+            'nama_guru' => 'Kaprodi RPL',
+            'id_jurusan' => $jurusan->id_jurusan,
+            'status' => 'aktif',
+        ]);
+
+        $pembimbingUser = $this->createUserWithRole('guru');
+        $pembimbingGuru = Guru::create([
+            'id_user' => $pembimbingUser->id_user,
+            'nama_guru' => 'Pembimbing RPL 1',
+            'id_jurusan' => $jurusan->id_jurusan,
+            'status' => 'aktif',
+        ]);
+
+        $siswaUser = $this->createUserWithRole('siswa');
+        $siswa = Siswa::create([
+            'id_user' => $siswaUser->id_user,
+            'nis' => '102499881',
+            'nama_lengkap' => 'Siswa Uji Stage 2',
+            'kelas_siswa' => 'XII RPL 1',
+            'id_jurusan' => $jurusan->id_jurusan,
+        ]);
+
+        $perusahaan = Perusahaan::create([
+            'nama_perusahaan' => 'PT Integrasi Uji',
+            'alamat_perusahaan' => 'Majalengka',
+            'is_active' => true,
+        ]);
+
+        $praPkl = PraPkl::create([
+            'id_siswa' => $siswa->id_siswa,
+            'id_periode' => $periode->id_periode,
+            'status_approval' => 'approved',
+        ]);
+
+        $pengajuan = PengajuanPerusahaan::create([
+            'id_prapkl' => $praPkl->id_prapkl,
+            'id_perusahaan' => $perusahaan->id_perusahaan,
+            'status_approval' => 'pending',
+        ]);
+
+        // Akses browser langsung /guru/review/{id} redirect aman ke /guru/antrean
+        $this->actingAs($kaprodiUser)
+            ->get("/guru/review/{$pengajuan->id_pengajuan}?tahap=2")
+            ->assertRedirect('/guru/antrean?tahap=2');
+
+        // Akses JSON mengembalikan payload review utuh
+        $this->actingAs($kaprodiUser)
+            ->getJson("/guru/review/{$pengajuan->id_pengajuan}?tahap=2")
+            ->assertOk()
+            ->assertJsonPath('profil_siswa.nama_lengkap', 'Siswa Uji Stage 2')
+            ->assertJsonPath('nama_perusahaan', 'PT Integrasi Uji');
+
+        // Kaprodi ACC Tahap 2 tanpa memilih guru pembimbing wajib ditolak (422)
+        $this->actingAs($kaprodiUser)
+            ->postJson('/guru/keputusan', [
+                'id' => [$pengajuan->id_pengajuan],
+                'tahap' => 2,
+                'keputusan' => 'approved',
+            ])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors('id_guru');
+
+        $this->assertSame(0, Pkl::count());
+
+        // Kaprodi ACC Tahap 2 dengan guru pembimbing aktif otomatis membentuk baris pkl
+        $this->actingAs($kaprodiUser)
+            ->postJson('/guru/keputusan', [
+                'id' => [$pengajuan->id_pengajuan],
+                'tahap' => 2,
+                'keputusan' => 'approved',
+                'id_guru' => $pembimbingGuru->id_guru,
+            ])
+            ->assertOk()
+            ->assertJsonPath('berhasil_diupdate', 1);
+
+        $this->assertSame('approved', $pengajuan->fresh()->status_approval);
+        $this->assertSame($kaprodiGuru->id_guru, (int) $pengajuan->fresh()->approved_by_kaprodi);
+
+        $pkl = Pkl::where('id_pengajuan', $pengajuan->id_pengajuan)->first();
+        $this->assertNotNull($pkl);
+        $this->assertSame($pembimbingGuru->id_guru, (int) $pkl->id_guru);
+        $this->assertNull($pkl->id_pembimbing);
+        $this->assertSame('aktif', $pkl->status);
     }
 }

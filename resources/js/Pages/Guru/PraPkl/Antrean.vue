@@ -1,13 +1,22 @@
 <script setup>
 import { ref, watch, computed } from 'vue';
-import { Head, router, usePage } from '@inertiajs/vue3';
+import { router } from '@inertiajs/vue3';
+import GuruLayout from '@/Layouts/GuruLayout.vue';
 import Icon from '@/Components/Icon.vue';
 import StatusBadge from '@/Components/StatusBadge.vue';
 import axios from 'axios';
 
 const props = defineProps({
     filters: Object,
-    daftar_antrean: Object
+    daftar_antrean: Object,
+    guru_options: {
+        type: Array,
+        default: () => [],
+    },
+    default_guru_id: {
+        type: Number,
+        default: null,
+    },
 });
 
 const searchQuery = ref(props.filters.search || '');
@@ -121,7 +130,8 @@ const reviewData = ref(null);
 const isReviewLoading = ref(false);
 const reviewForm = ref({
     keputusan: '',
-    catatan: ''
+    catatan: '',
+    id_guru: props.default_guru_id || '',
 });
 const isSubmittingReview = ref(false);
 const activeFileIdx = ref(0);
@@ -134,16 +144,14 @@ const openReview = async (id) => {
     expandedId.value = null; // Tutup accordion jika review terbuka
 
     try {
-        // Karena endpoint review mengembalikan halaman Inertia,
-        // Kita menggunakan axios dengan header khusus Inertia untuk mengambil props-nya
         const res = await axios.get(`/guru/review/${id}?tahap=${activeTahap.value}`, {
             headers: {
-                'X-Inertia': 'true',
-                'X-Inertia-Version': usePage().version
-            }
+                Accept: 'application/json',
+            },
         });
-        reviewData.value = res.data.props;
+        reviewData.value = res.data;
         reviewForm.value.catatan = reviewData.value.catatan_sebelumnya || '';
+        reviewForm.value.id_guru = reviewData.value.assigned_id_guru || props.default_guru_id || '';
         activeFileIdx.value = 0;
     } catch (err) {
         console.error(err);
@@ -160,12 +168,18 @@ const closeReview = () => {
     reviewError.value = '';
     reviewForm.value.keputusan = '';
     reviewForm.value.catatan = '';
+    reviewForm.value.id_guru = props.default_guru_id || '';
 };
 
 const submitReview = async (keputusan) => {
     reviewError.value = '';
     if (keputusan === 'rejected' && !reviewForm.value.catatan.trim()) {
         reviewError.value = 'Mohon isi catatan penolakan terlebih dahulu.';
+        return;
+    }
+
+    if (activeTahap.value === 2 && keputusan === 'approved' && !reviewForm.value.id_guru) {
+        reviewError.value = 'Pilih Guru Pembimbing Sekolah terlebih dahulu sebelum menyetujui Tahap 2.';
         return;
     }
 
@@ -176,14 +190,20 @@ const submitReview = async (keputusan) => {
             id: [selectedReviewId.value],
             tahap: activeTahap.value,
             keputusan: keputusan,
-            catatan: reviewForm.value.catatan
+            catatan: reviewForm.value.catatan,
+            id_guru: activeTahap.value === 2 && keputusan === 'approved'
+                ? Number(reviewForm.value.id_guru)
+                : null,
         });
 
         closeReview();
         applyFilters(); // Refresh antrean
     } catch (err) {
         console.error(err);
-        reviewError.value = 'Gagal menyimpan keputusan. Silakan coba lagi.';
+        const firstErr = err.response?.data?.errors
+            ? Object.values(err.response.data.errors).flat()[0]
+            : null;
+        reviewError.value = firstErr || err.response?.data?.message || 'Gagal menyimpan keputusan. Silakan coba lagi.';
     } finally {
         isSubmittingReview.value = false;
     }
@@ -191,9 +211,13 @@ const submitReview = async (keputusan) => {
 </script>
 
 <template>
-    <Head title="Guru | Antrean Validasi Pra-PKL" />
-
-    <div class="min-h-screen bg-[#F8F9FB] font-sans text-gray-900 flex flex-col lg:flex-row overflow-x-hidden">
+    <GuruLayout
+        title="Verifikasi Pra-PKL"
+        description="Periksa berkas persyaratan awal, pengajuan perusahaan, dan tetapkan guru pembimbing sekolah."
+        breadcrumb="Verifikasi Pra-PKL"
+        active-nav="pra-pkl"
+    >
+    <div class="bg-white rounded-[12px] border border-[#E0E7ED] font-sans text-gray-900 flex flex-col lg:flex-row overflow-hidden">
 
         <!-- BAGIAN KIRI: DAFTAR ANTREAN (Full width jika review tutup, menyusut jika buka) -->
         <div
@@ -224,7 +248,7 @@ const submitReview = async (keputusan) => {
                         <label class="block font-bold text-gray-900 mb-2 text-sm">Nama Siswa</label>
                         <div class="relative">
                             <Icon name="stepper/action_search" class="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
-                            <input type="text" v-model="searchQuery" placeholder="Masukan nama siswa" class="w-full pl-10 pr-4 py-2.5 rounded-lg border border-gray-300 text-sm focus:ring-primary focus:border-primary">
+                            <input type="text" v-model="searchQuery" placeholder="Masukkan nama siswa" class="w-full pl-10 pr-4 py-2.5 rounded-lg border border-gray-300 text-sm focus:ring-primary focus:border-primary">
                         </div>
                     </div>
 
@@ -279,7 +303,7 @@ const submitReview = async (keputusan) => {
                 <div class="flex items-center justify-between p-5 border-b border-[#D9E2F2]">
                     <div class="flex items-center gap-4">
                         <input type="checkbox" class="w-5 h-5 rounded border-gray-300 text-primary">
-                        <h2 class="text-lg font-bold text-gray-900">Antrian ({{ props.daftar_antrean.total }})</h2>
+                        <h2 class="text-lg font-bold text-gray-900">Antrean ({{ props.daftar_antrean.total }})</h2>
                     </div>
                 </div>
 
@@ -333,11 +357,11 @@ const submitReview = async (keputusan) => {
                                     <StatusBadge :status="item.status_approval" />
                                 </div>
 
-                                <button @click="openReview(item.id)" class="text-gray-600 hover:text-primary transition-colors" :class="selectedReviewId ? 'p-1' : 'p-2'" title="Review Document">
+                                <button type="button" @click="openReview(item.id)" class="text-gray-600 hover:text-primary transition-colors" :class="selectedReviewId ? 'p-1' : 'p-2'" title="Periksa Berkas" aria-label="Periksa Berkas">
                                     <Icon name="stepper/action_eye" class="transition-all duration-300" :class="selectedReviewId ? 'w-5 h-5' : 'w-6 h-6'" />
                                 </button>
 
-                                <button v-if="!selectedReviewId" @click="toggleAccordion(item.id)" class="p-2 text-gray-600 hover:text-primary transition-transform duration-200" :class="expandedId === item.id ? 'rotate-90' : ''">
+                                <button type="button" v-if="!selectedReviewId" @click="toggleAccordion(item.id)" class="p-2 text-gray-600 hover:text-primary transition-transform duration-200" :class="expandedId === item.id ? 'rotate-90' : ''" title="Lihat Rincian Berkas" aria-label="Lihat Rincian Berkas">
                                     <Icon name="stepper/action_arrow_right" class="w-5 h-5" />
                                 </button>
                             </div>
@@ -399,7 +423,7 @@ const submitReview = async (keputusan) => {
         <!-- BAGIAN KANAN: SPLIT SCREEN REVIEW -->
         <div
             v-if="selectedReviewId"
-            class="w-full lg:w-2/3 min-h-screen lg:h-screen bg-gray-50 shadow-2xl border-l border-gray-200 flex flex-col transform transition-transform duration-300 translate-x-0"
+            class="w-full lg:w-2/3 min-h-[600px] lg:max-h-[calc(100vh-140px)] bg-gray-50 shadow-xl border-t lg:border-t-0 lg:border-l border-gray-200 flex flex-col transform transition-transform duration-300 translate-x-0"
         >
             <div v-if="isReviewLoading" class="flex-1 flex items-center justify-center">
                 <div class="w-10 h-10 border-4 border-primary border-t-transparent rounded-full animate-spin"></div>
@@ -458,14 +482,38 @@ const submitReview = async (keputusan) => {
                         <p class="text-sm text-gray-500">Berikan Masukan untuk Siswa Magang</p>
                     </div>
 
-                    <div class="p-6 flex-1">
-                        <label class="block text-sm font-bold text-gray-700 mb-2">Berikan Catatan</label>
-                        <textarea
-                            v-model="reviewForm.catatan"
-                            rows="6"
-                            placeholder="Berikan umpan balik kepada siswa..."
-                            class="w-full border border-gray-300 rounded-lg p-3 text-sm focus:ring-primary focus:border-primary resize-none"
-                        ></textarea>
+                    <div class="p-6 flex-1 space-y-4">
+                        <div v-if="activeTahap === 2">
+                            <label class="block text-sm font-bold text-gray-700 mb-1.5">
+                                Guru Pembimbing Sekolah <span class="text-red-500">*</span>
+                            </label>
+                            <select
+                                v-model="reviewForm.id_guru"
+                                class="w-full border border-gray-300 rounded-lg p-2.5 text-sm bg-white focus:ring-primary focus:border-primary"
+                            >
+                                <option value="">Pilih guru pembimbing aktif</option>
+                                <option
+                                    v-for="guru in props.guru_options"
+                                    :key="guru.id_guru"
+                                    :value="guru.id_guru"
+                                >
+                                    {{ guru.nama_guru }} ({{ guru.jurusan }})
+                                </option>
+                            </select>
+                            <p class="mt-1.5 text-xs text-gray-500">
+                                Penempatan PKL aktif otomatis dibuat atas nama guru pembimbing ini setelah disetujui.
+                            </p>
+                        </div>
+
+                        <div>
+                            <label class="block text-sm font-bold text-gray-700 mb-2">Berikan Catatan</label>
+                            <textarea
+                                v-model="reviewForm.catatan"
+                                rows="5"
+                                placeholder="Berikan umpan balik kepada siswa..."
+                                class="w-full border border-gray-300 rounded-lg p-3 text-sm focus:ring-primary focus:border-primary resize-none"
+                            ></textarea>
+                        </div>
                     </div>
 
                     <div class="p-6 border-t border-gray-200 bg-gray-50 flex flex-col gap-3 pb-8">
@@ -502,4 +550,5 @@ const submitReview = async (keputusan) => {
         </div>
 
     </div>
+    </GuruLayout>
 </template>

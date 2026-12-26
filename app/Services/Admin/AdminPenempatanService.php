@@ -194,7 +194,23 @@ class AdminPenempatanService
             ]);
         }
 
-        DB::transaction(function () use ($pengajuan, $payload, $status, $admin, $namaSiswa) {
+        if ($status === self::STATUS_DIPERBARUI && empty($payload['id_guru_baru'])) {
+            throw ValidationException::withMessages([
+                'id_guru_baru' => 'Status "Penempatan Diperbarui" memerlukan Guru Pembimbing Sekolah agar penempatan PKL langsung aktif.',
+            ]);
+        }
+
+        $guruBaru = null;
+        if ($status === self::STATUS_DIPERBARUI) {
+            $guruBaru = Guru::find((int) $payload['id_guru_baru']);
+            if (! $guruBaru || strtolower(trim((string) ($guruBaru->status ?? 'aktif'))) !== 'aktif') {
+                throw ValidationException::withMessages([
+                    'id_guru_baru' => 'Pilih Guru Pembimbing Sekolah yang berstatus aktif.',
+                ]);
+            }
+        }
+
+        DB::transaction(function () use ($pengajuan, $payload, $status, $admin, $namaSiswa, $guruBaru) {
             if ($status === self::STATUS_DIPERBARUI) {
                 $company = Perusahaan::findOrFail((int) $payload['id_perusahaan_baru']);
                 $periode = $pengajuan->prapkl?->periode;
@@ -209,16 +225,14 @@ class AdminPenempatanService
                     'tanggal_respon' => now()->toDateString(),
                 ]);
 
-                if (! empty($payload['id_guru_baru'])) {
-                    Pkl::create([
-                        'id_pengajuan' => $newPengajuan->id_pengajuan,
-                        'id_guru' => (int) $payload['id_guru_baru'],
-                        'id_pembimbing' => null,
-                        'status' => 'aktif',
-                        'tanggal_mulai' => $periode?->tanggal_mulai ?? now()->toDateString(),
-                        'tanggal_selesai' => $periode?->tanggal_selesai ?? now()->addMonths(4)->toDateString(),
-                    ]);
-                }
+                Pkl::create([
+                    'id_pengajuan' => $newPengajuan->id_pengajuan,
+                    'id_guru' => (int) $guruBaru->id_guru,
+                    'id_pembimbing' => null,
+                    'status' => 'aktif',
+                    'tanggal_mulai' => $periode?->tanggal_mulai ?? now()->toDateString(),
+                    'tanggal_selesai' => $periode?->tanggal_selesai ?? now()->addMonths(4)->toDateString(),
+                ]);
 
                 $pengajuan->update([
                     'status_penempatan_admin' => self::STATUS_DIPERBARUI,

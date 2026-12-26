@@ -97,13 +97,13 @@ const submit = () => {
 
                 <div>
                     <label class="block text-[11px] font-medium text-[#263238] mb-1">
-                        Guru Pembimbing (opsional)
+                        Guru Pembimbing Sekolah <span class="text-[#D32F2F]">*</span>
                     </label>
                     <select
                         v-model="form.id_guru_baru"
                         class="w-full rounded-[8px] border border-[#E0E7ED] bg-white px-3 py-2 text-[12px] text-[#263238] focus:border-[#039BE5] focus:ring-0"
                     >
-                        <option value="">Tetapkan nanti</option>
+                        <option value="">Pilih guru pembimbing aktif</option>
                         <option v-for="g in activeGurus" :key="g.id_guru" :value="g.id_guru">
                             {{ g.nama_guru }}
                         </option>
@@ -114,7 +114,7 @@ const submit = () => {
             <p v-if="errorMessage" class="text-[11px] text-[#D32F2F]">{{ errorMessage }}</p>
 
             <p class="text-[11px] text-[#607D8B]">
-                Status "Diperbarui" memerlukan data perusahaan baru.
+                Status "Diperbarui" memerlukan data perusahaan baru dan Guru Pembimbing Sekolah.
             </p>
         </div>
 

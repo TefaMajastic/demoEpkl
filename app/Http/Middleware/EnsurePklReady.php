@@ -33,7 +33,7 @@ class EnsurePklReady
                 return redirect('/guru/dashboard');
             }
             if ($user && $user->hasRole('pembimbing_dudi')) {
-                return redirect('/dudi/jurnal');
+                return redirect('/dudi/dashboard');
             }
             if ($user) {
                 abort(403, 'Akses ditolak. Halaman ini khusus untuk siswa.');

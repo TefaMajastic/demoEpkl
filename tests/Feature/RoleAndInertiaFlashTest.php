@@ -51,7 +51,7 @@ class RoleAndInertiaFlashTest extends TestCase
         $middleware->handle($siswaRequest, fn () => response('ok', 200), 'guru');
     }
 
-    public function test_pembimbing_dudi_login_and_ensure_pkl_ready_redirect_to_dudi_jurnal(): void
+    public function test_pembimbing_dudi_login_and_ensure_pkl_ready_redirect_to_dudi_dashboard(): void
     {
         $roleDudi = Role::create(['role_name' => 'pembimbing_dudi']);
         $dudiUser = User::create([
@@ -64,11 +64,11 @@ class RoleAndInertiaFlashTest extends TestCase
         $this->post('/login', [
             'username' => 'dudi_login_test',
             'password' => 'password',
-        ])->assertRedirect('/dudi/jurnal');
+        ])->assertRedirect('/dudi/dashboard');
 
         $this->actingAs($dudiUser)
             ->get('/dashboard')
-            ->assertRedirect('/dudi/jurnal');
+            ->assertRedirect('/dudi/dashboard');
     }
 
     public function test_inertia_shares_session_flash_messages(): void

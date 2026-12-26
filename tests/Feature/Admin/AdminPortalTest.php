@@ -283,12 +283,19 @@ class AdminPortalTest extends TestCase
 
         $this->assertSame('menunggu_pemilihan', $ctx['pengajuanRejected']->fresh()->status_penempatan_admin);
 
-        // Status penempatan_diperbarui wajib disertai perusahaan baru
+        // Status penempatan_diperbarui wajib disertai perusahaan baru & guru pembimbing aktif
         $this->actingAs($ctx['admin'])
             ->patch('/admin/penempatan-siswa/' . $ctx['pengajuanRejected']->id_pengajuan . '/status', [
                 'status' => 'penempatan_diperbarui',
             ])
             ->assertSessionHasErrors('id_perusahaan_baru');
+
+        $this->actingAs($ctx['admin'])
+            ->patch('/admin/penempatan-siswa/' . $ctx['pengajuanRejected']->id_pengajuan . '/status', [
+                'status' => 'penempatan_diperbarui',
+                'id_perusahaan_baru' => $ctx['companyA']->id_perusahaan,
+            ])
+            ->assertSessionHasErrors('id_guru_baru');
 
         $this->actingAs($ctx['admin'])
             ->patch('/admin/penempatan-siswa/' . $ctx['pengajuanRejected']->id_pengajuan . '/status', [

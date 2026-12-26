@@ -37,7 +37,7 @@ class SiswaPraPklService
             return ['error' => 'Data profil siswa tidak ditemukan'];
         }
 
-        $praPkl = PraPkl::with('dokumenSyarat')->where('id_siswa', $siswa->id_siswa)->first();
+        $praPkl = $this->findActivePraPkl($siswa->id_siswa, ['dokumenSyarat']);
 
         $stepAktif = 1;
         $statusApproval = null;
@@ -95,9 +95,9 @@ class SiswaPraPklService
             'catatan_penolakan' => $catatanPenolakan,
             'riwayat_upload' => $riwayatUpload,
             'detail_penempatan' => $detailPenempatan,
-            'url_template_izin' => asset('storage/templates/template-surat-izin-orang-tua.pdf'),
-            'url_template_pengantar' => asset('storage/templates/template-surat-pengantar.pdf'),
-            'url_panduan_pkl' => asset('storage/templates/panduan-awal-pkl.pdf'),
+            'url_template_izin' => $this->resolvePublicStorageAsset('templates/template-surat-izin-orang-tua.pdf'),
+            'url_template_pengantar' => $this->resolvePublicStorageAsset('templates/template-surat-pengantar.pdf'),
+            'url_panduan_pkl' => $this->resolvePublicStorageAsset('templates/panduan-awal-pkl.pdf'),
         ];
     }
 
@@ -117,11 +117,15 @@ class SiswaPraPklService
 
         try {
             return DB::transaction(function () use ($files, $siswa, $user, $folderPath, &$uploadedPaths) {
-                $praPkl = PraPkl::where('id_siswa', $siswa->id_siswa)->lockForUpdate()->first();
+                $activePeriodeId = $this->resolveActivePeriodeId();
+                $praPkl = PraPkl::where('id_siswa', $siswa->id_siswa)
+                    ->where('id_periode', $activePeriodeId)
+                    ->lockForUpdate()
+                    ->first();
                 if (! $praPkl) {
                     $praPkl = PraPkl::create([
                         'id_siswa' => $siswa->id_siswa,
-                        'id_periode' => 1,
+                        'id_periode' => $activePeriodeId,
                         'status_approval' => null,
                     ]);
                 }
@@ -260,10 +264,9 @@ class SiswaPraPklService
             }
 
             $slug = Str::slug($bidangUsaha);
-            $iconUrl = $p->icon
-                ? asset('storage/' . $p->icon->path)
-                : ($this->s3UrlResolver->resolvePathUrl('s3', "prapkl-perusahaan/{$slug}.png")
-                    ?? asset("storage/prapkl-perusahaan/{$slug}.png"));
+            $iconUrl = $this->s3UrlResolver->resolveFileUrl($p->icon)
+                ?? $this->s3UrlResolver->resolvePathUrl('s3', "prapkl-perusahaan/{$slug}.png")
+                ?? $this->resolvePublicStorageAsset("prapkl-perusahaan/{$slug}.png");
 
             $daftarPerusahaan[] = [
                 'id_perusahaan' => $p->id_perusahaan,
@@ -292,7 +295,7 @@ class SiswaPraPklService
             return ['status' => 404, 'payload' => ['error' => 'Siswa tidak ditemukan.']];
         }
 
-        $praPkl = PraPkl::where('id_siswa', $siswa->id_siswa)->where('status_approval', 'approved')->first();
+        $praPkl = $this->findActivePraPkl($siswa->id_siswa, [], 'approved');
         if (! $praPkl) {
             return ['status' => 403, 'payload' => ['error' => 'Akses ditolak. Validasi berkas awal belum disetujui.']];
         }
@@ -368,7 +371,7 @@ class SiswaPraPklService
             return ['status' => 404, 'payload' => ['error' => 'Data siswa tidak ditemukan.']];
         }
 
-        $praPkl = PraPkl::where('id_siswa', $siswa->id_siswa)->first();
+        $praPkl = $this->findActivePraPkl($siswa->id_siswa);
         if (! $praPkl) {
             return ['status' => 404, 'payload' => ['error' => 'Data Pra-PKL tidak ditemukan.']];
         }
@@ -414,8 +417,8 @@ class SiswaPraPklService
                 'step_aktif' => $stepAktif,
                 'status_approval' => $statusApproval,
                 'catatan_penolakan' => $catatanPenolakan,
-                'url_template_izin' => asset('storage/templates/template-surat-izin-orang-tua.pdf'),
-                'url_template_pengantar' => asset('storage/templates/template-surat-pengantar.pdf'),
+                'url_template_izin' => $this->resolvePublicStorageAsset('templates/template-surat-izin-orang-tua.pdf'),
+                'url_template_pengantar' => $this->resolvePublicStorageAsset('templates/template-surat-pengantar.pdf'),
                 'batasan_upload' => [
                     'maksimal_file' => 2,
                     'maksimal_ukuran_mb' => 2,
@@ -437,7 +440,7 @@ class SiswaPraPklService
             return ['status' => 404, 'payload' => ['error' => 'Data siswa tidak ditemukan.']];
         }
 
-        $praPkl = PraPkl::where('id_siswa', $siswa->id_siswa)->first();
+        $praPkl = $this->findActivePraPkl($siswa->id_siswa);
         if (! $praPkl) {
             return ['status' => 404, 'payload' => ['error' => 'Data Pra-PKL tidak ditemukan.']];
         }
@@ -505,7 +508,7 @@ class SiswaPraPklService
             return ['status' => 404, 'payload' => ['error' => 'Data siswa tidak ditemukan.']];
         }
 
-        $praPkl = PraPkl::where('id_siswa', $siswa->id_siswa)->first();
+        $praPkl = $this->findActivePraPkl($siswa->id_siswa);
         if (! $praPkl) {
             return ['status' => 404, 'payload' => ['error' => 'Data Pra-PKL tidak ditemukan.']];
         }
@@ -552,7 +555,7 @@ class SiswaPraPklService
                     'perusahaan' => [
                         'nama' => $perusahaan->nama_perusahaan ?? 'Perusahaan tidak ditemukan',
                         'lokasi' => $lokasi,
-                        'logo_url' => $perusahaan && $perusahaan->icon ? asset('storage/' . $perusahaan->icon->path) : null,
+                        'logo_url' => $this->s3UrlResolver->resolveFileUrl($perusahaan?->icon),
                     ],
                     'mentor' => [
                         'nama' => $namaMentor,
@@ -569,7 +572,7 @@ class SiswaPraPklService
                         'keterangan' => 'Siswa PKL',
                     ],
                 ],
-                'url_panduan_pkl' => asset('storage/dokumen/Buku_Panduan_PKL.pdf'),
+                'url_panduan_pkl' => $this->resolvePublicStorageAsset('dokumen/Buku_Panduan_PKL.pdf'),
             ],
         ];
     }
@@ -597,13 +600,67 @@ class SiswaPraPklService
         return [
             'nama_perusahaan' => $pengajuan->perusahaan->nama_perusahaan,
             'lokasi' => $pengajuan->perusahaan->alamat_perusahaan,
-            'icon_url' => $pengajuan->perusahaan->icon ? asset('storage/' . $pengajuan->perusahaan->icon->path) : null,
+            'icon_url' => $this->s3UrlResolver->resolveFileUrl($pengajuan->perusahaan->icon),
             'bidang_diperoleh' => $pengajuan->perusahaan->bidang_usaha,
             'nama_mentor' => null,
             'posisi_mentor' => null,
             'waktu_magang' => $waktuMagang,
             'periode_magang' => $periodeStr,
         ];
+    }
+
+    private function resolveActivePeriodeId(): int
+    {
+        return (int) (
+            PeriodePkl::query()->where('is_active', true)->orderByDesc('id_periode')->value('id_periode')
+            ?? PeriodePkl::query()->orderByDesc('id_periode')->value('id_periode')
+            ?? 1
+        );
+    }
+
+    /**
+     * @param  array<int, string>  $with
+     */
+    private function findActivePraPkl(int $idSiswa, array $with = [], ?string $statusApproval = null): ?PraPkl
+    {
+        $activePeriodeId = PeriodePkl::query()
+            ->where('is_active', true)
+            ->orderByDesc('id_periode')
+            ->value('id_periode');
+
+        $base = function (?int $periodeId) use ($idSiswa, $with, $statusApproval): ?PraPkl {
+            $query = PraPkl::query()->where('id_siswa', $idSiswa);
+            if (! empty($with)) {
+                $query->with($with);
+            }
+            if ($periodeId !== null) {
+                $query->where('id_periode', $periodeId);
+            }
+            if ($statusApproval !== null) {
+                $query->where('status_approval', $statusApproval);
+            }
+
+            return $query->latest('id_prapkl')->first();
+        };
+
+        if ($activePeriodeId !== null) {
+            $scoped = $base((int) $activePeriodeId);
+            if ($scoped) {
+                return $scoped;
+            }
+        }
+
+        return $base(null);
+    }
+
+    private function resolvePublicStorageAsset(string $relativePath): ?string
+    {
+        $trimmed = ltrim($relativePath, '/');
+        if (! file_exists(public_path('storage/' . $trimmed))) {
+            return null;
+        }
+
+        return asset('storage/' . $trimmed);
     }
 
     private function buildStudentFolderPath(string $rootPrefix, Siswa $siswa): string
